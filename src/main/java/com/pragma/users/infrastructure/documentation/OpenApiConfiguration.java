@@ -1,4 +1,4 @@
-package com.pragma.powerup.infrastructure.documentation;
+package com.pragma.users.infrastructure.documentation;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;

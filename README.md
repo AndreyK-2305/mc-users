@@ -42,7 +42,7 @@ To get a local copy up and running follow these steps.
    # src/main/resources/application.yml   
    spring:
       datasource:
-          url: jdbc:mysql://localhost/powerup
+          url: jdbc:mysql://localhost/users
           username: root
           password: 1234
    ```
