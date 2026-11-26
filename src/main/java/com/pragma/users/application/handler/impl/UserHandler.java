@@ -1,0 +1,24 @@
+package com.pragma.users.application.handler.impl;
+
+import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.handler.IUserHandler;
+import com.pragma.users.application.mapper.IOwnerRequestMapper;
+import com.pragma.users.domain.api.IUserServicePort;
+import com.pragma.users.domain.model.User;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class UserHandler implements IUserHandler {
+
+    private final IUserServicePort userServicePort;
+    private final IOwnerRequestMapper ownerRequestMapper;
+
+    @Override
+    public void createOwner(OwnerRequestDto ownerRequestDto) {
+        User user = ownerRequestMapper.toUser(ownerRequestDto);
+        userServicePort.createOwner(user);
+    }
+}
