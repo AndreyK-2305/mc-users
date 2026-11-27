@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.pragma.users.application.validation.BcryptPasswordLength;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -48,5 +49,6 @@ public class OwnerRequestDto {
     private String email;
 
     @NotBlank(message = "Password is required")
+    @BcryptPasswordLength
     private String password;
 }

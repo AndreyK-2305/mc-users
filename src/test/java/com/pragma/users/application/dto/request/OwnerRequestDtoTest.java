@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -121,5 +122,29 @@ class OwnerRequestDtoTest {
         assertEquals(1, violations.size());
         assertEquals(expectedField, violations.iterator().next().getPropertyPath().toString());
 
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "a, 72, true",
+            "a, 73, false",
+            "ñ, 36, true",
+            "ñ, 37, false"
+    })
+    void shouldValidatePasswordByteLength(
+            String character,
+            int repetitions,
+            boolean expected
+    ) {
+        // Arrange
+        ownerRequestDto.setPassword(character.repeat(repetitions));
+
+        // Act
+        var violations = validator.validateProperty(
+                ownerRequestDto, "password"
+        );
+
+        // Assert
+        assertEquals(expected, violations.isEmpty());
     }
 }
