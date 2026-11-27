@@ -1,0 +1,127 @@
+package com.pragma.users.infrastructure.input.rest;
+
+import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.handler.IUserHandler;
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.UnderAgeUserException;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(UserRestController.class)
+class UserRestControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private IUserHandler userHandler;
+
+    private static final String ENDPOINT = "/users/owners";
+
+    private static final String VALID_REQUEST = """
+            {
+                "name": "Carlos",
+                "lastName": "Perez",
+                "documentNumber": "1092000000",
+                "phoneNumber": "+573000000000",
+                "birthDate": "2000-01-10",
+                "email": "owner@test.com",
+                "password": "TestPassword123"
+            }
+            """;
+
+    @Test
+    void shouldReturnCreatedWhenRequestIsValid() throws Exception {
+
+        // Act & Assert
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REQUEST))
+                .andExpect(status().isCreated());
+
+        verify(userHandler).createOwner(any(OwnerRequestDto.class));
+    }
+
+    @Test
+    void shouldReturnConflictWhenEmailAlreadyExists() throws Exception {
+
+        // Arrange
+        doThrow(new EmailAlreadyExistsException())
+                .when(userHandler)
+                .createOwner(any(OwnerRequestDto.class));
+
+        // Act & Assert
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REQUEST))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUserIsUnderAge() throws Exception {
+
+        // Arrange
+        doThrow(new UnderAgeUserException())
+                .when(userHandler)
+                .createOwner(any(OwnerRequestDto.class));
+
+        String request = VALID_REQUEST.replace(
+                "2000-01-10", "2015-01-10"
+        );
+
+        // Act & Assert
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenEmailIsInvalid() throws Exception {
+
+        // Arrange
+        String request = VALID_REQUEST.replace(
+                "owner@test.com", "invalid-email"
+        );
+
+        // Act & Assert
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+
+        verifyNoInteractions(userHandler);
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorWhenRoleDoesNotExist()
+            throws Exception {
+
+        // Arrange
+        doThrow(new RoleNotFoundException())
+                .when(userHandler)
+                .createOwner(any(OwnerRequestDto.class));
+
+        // Act & Assert
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REQUEST))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message")
+                        .value("Internal role configuration error"));
+    }
+}

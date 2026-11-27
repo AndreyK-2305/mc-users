@@ -1,24 +1,75 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.UnderAgeUserException;
 import com.pragma.users.infrastructure.exception.NoDataFoundException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-@ControllerAdvice
+@RestControllerAdvice
 public class ControllerAdvisor {
 
     private static final String MESSAGE = "message";
 
     @ExceptionHandler(NoDataFoundException.class)
     public ResponseEntity<Map<String, String>> handleNoDataFoundException(
-            NoDataFoundException ignoredNoDataFoundException) {
+            NoDataFoundException exception
+    ) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Collections.singletonMap(MESSAGE, ExceptionResponse.NO_DATA_FOUND.getMessage()));
+                .body(Map.of(
+                        MESSAGE,
+                        ExceptionResponse.NO_DATA_FOUND.getMessage()
+                ));
     }
-    
+
+    @ExceptionHandler(UnderAgeUserException.class)
+    public ResponseEntity<Map<String, String>> handleUnderAgeUserException(
+            UnderAgeUserException exception
+    ) {
+        return ResponseEntity.badRequest()
+                .body(Map.of(MESSAGE, exception.getMessage()));
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleEmailAlreadyExistsException(
+            EmailAlreadyExistsException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of(MESSAGE, exception.getMessage()));
+    }
+
+    @ExceptionHandler(RoleNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleRoleNotFoundException(
+            RoleNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of(MESSAGE, "Internal role configuration error"));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidationException(
+            MethodArgumentNotValidException exception
+    ) {
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        exception.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(
+                        error.getField(),
+                        error.getDefaultMessage()
+                ));
+
+        return ResponseEntity.badRequest()
+                .body(Map.of(
+                        MESSAGE, "Validation failed",
+                        "errors", errors
+                ));
+    }
 }
