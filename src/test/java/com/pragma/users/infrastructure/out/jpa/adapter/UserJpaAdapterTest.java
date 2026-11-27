@@ -6,6 +6,10 @@ import com.pragma.users.infrastructure.out.jpa.entity.RoleEntity;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
 import com.pragma.users.infrastructure.out.jpa.repository.IUserRepository;
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.sql.SQLException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,5 +123,53 @@ class UserJpaAdapterTest {
 
         verify(userRepository).existsByEmail(user.getEmail());
         verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDuplicateEmailOccursDuringSave() {
+
+        // Arrange
+        when(userEntityMapper.toEntity(user))
+                .thenReturn(userEntity);
+
+        when(userRepository.save(userEntity))
+                .thenThrow(new DataIntegrityViolationException(
+                        "Duplicate entry",
+                        new SQLException("Duplicate entry", "23000", 1062)
+                ));
+
+        when(userRepository.existsByEmail(user.getEmail()))
+                .thenReturn(true);
+
+        // Act & Assert
+        assertThrows(
+                EmailAlreadyExistsException.class,
+                () -> userJpaAdapter.saveUser(user)
+        );
+    }
+
+    @Test
+    void shouldPropagateOtherIntegrityViolations() {
+
+        // Arrange
+        when(userEntityMapper.toEntity(user))
+                .thenReturn(userEntity);
+
+        DataIntegrityViolationException exception =
+                new DataIntegrityViolationException("Foreign key violation");
+
+        when(userRepository.save(userEntity))
+                .thenThrow(exception);
+
+        // Act & Assert
+        assertSame(
+                exception,
+                assertThrows(
+                        DataIntegrityViolationException.class,
+                        () -> userJpaAdapter.saveUser(user)
+                )
+        );
+
+        verify(userRepository, never()).existsByEmail(anyString());
     }
 }
