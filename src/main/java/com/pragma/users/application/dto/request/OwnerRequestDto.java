@@ -28,7 +28,7 @@ public class OwnerRequestDto {
 
     @NotBlank(message = "Document number is required")
     @Pattern(
-            regexp = "^[0-9]+$",
+            regexp = "^\\d+$",
             message = "Document number must contain only digits"
     )
     private String documentNumber;
@@ -36,7 +36,7 @@ public class OwnerRequestDto {
     @NotBlank(message = "Phone number is required")
     @Size(max = 13, message = "Phone number must not exceed 13 characters")
     @Pattern(
-            regexp = "^\\+?[0-9]+$",
+            regexp = "^\\+?\\d+$",
             message = "Invalid phone number format"
     )
     private String phoneNumber;
