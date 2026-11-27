@@ -1,61 +1,115 @@
-<br />
-<div align="center">
-<h3 align="center">PRAGMA POWER-UP</h3>
-  <p align="center">
-    In this challenge you are going to design the backend of a system that centralizes the services and orders of a restaurant chain that has different branches in the city.
-  </p>
-</div>
+# Users Microservice — Pragma Power-Up
 
-### Built With
+User management microservice for the Pragma Power-Up
+food court backend challenge.
 
-* ![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=java&logoColor=white)
-* ![Spring](https://img.shields.io/badge/Spring-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
-* ![Gradle](https://img.shields.io/badge/Gradle-02303A.svg?style=for-the-badge&logo=Gradle&logoColor=white)
-* ![MySQL](https://img.shields.io/badge/MySQL-00000F?style=for-the-badge&logo=mysql&logoColor=white)
+## Technologies
 
+- Java 21
+- Spring Boot 3.5.14
+- Gradle 8.14.3
+- MySQL 8.4
+- Spring Data JPA
+- MapStruct
+- Lombok
+- BCrypt
+- Swagger / OpenAPI
+- JUnit 5, Mockito, MockMvc
+- Testcontainers
+- JaCoCo
+- Docker Compose
 
-<!-- GETTING STARTED -->
+## Architecture
+
+The project follows hexagonal architecture:
+
+- Domain: business models, rules and ports.
+- Application: DTOs, handlers, mappers and input validation.
+- Infrastructure: REST controllers, persistence adapters,
+  security adapters and dependency configuration.
+
+## Prerequisites
+
+- JDK 21
+- Docker and Docker Compose
+- Git
+
+Gradle Wrapper is included in the repository.
+
 ## Getting Started
 
-To get a local copy up and running follow these steps.
+Clone the repository:
 
-### Prerequisites
+```bash
+git clone https://github.com/AndreyK-2305/mc-users.git
+cd mc-users
+```
 
-* JDK 11 [https://jdk.java.net/java-se-ri/11](https://jdk.java.net/java-se-ri/11)
-* Gradle [https://gradle.org/install/](https://gradle.org/install/)
-* MySQL [https://dev.mysql.com/downloads/installer/](https://dev.mysql.com/downloads/installer/)
+Create a `.env` file based on `.env.example` and configure
+the required database passwords.
 
-### Recommended Tools
-* IntelliJ Community [https://www.jetbrains.com/idea/download/](https://www.jetbrains.com/idea/download/)
-* Postman [https://www.postman.com/downloads/](https://www.postman.com/downloads/)
+Start MySQL:
 
-### Installation
+```bash
+docker compose up -d
+```
 
-1. Clone the repo
-2. Change directory
-   ```sh
-   cd power-up-arquetipo
-   ```
-3. Create a new database in MySQL called powerup
-4. Update the database connection settings 
-   ```yml
-   # src/main/resources/application.yml   
-   spring:
-      datasource:
-          url: jdbc:mysql://localhost/users
-          username: root
-          password: 1234
-   ```
+On PowerShell, load the database password:
 
-<!-- USAGE -->
-## Usage
+```powershell
+$env:DB_PASSWORD = ((Get-Content .env |
+    Where-Object { $_ -match '^DB_PASSWORD=' }) `
+    -replace '^DB_PASSWORD=', '')
+```
 
-1. Right-click the class PowerUpApplication and choose Run
-2. Open [http://localhost:8081/swagger-ui/index.html](http://localhost:8081/swagger-ui/index.html) in your web browser
+Start the application:
 
-<!-- ROADMAP -->
-## Tests
+```powershell
+.\gradlew.bat bootRun
+```
 
-- Right-click the test folder and choose Run tests with coverage
+The application automatically initializes the ADMIN,
+OWNER, EMPLOYEE and CUSTOMER roles.
 
+## API Documentation
 
+- Swagger UI: http://localhost:8084/swagger-ui/index.html
+- OpenAPI: http://localhost:8084/v3/api-docs
+
+## Available Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /users/owners | Create a restaurant owner |
+
+## Testing
+
+Docker must be running to execute integration tests.
+
+```powershell
+.\gradlew.bat clean test jacocoTestReport
+```
+
+Reports:
+
+- Tests: build/reports/tests/test/index.html
+- Coverage: build/reports/jacoco/test/html/index.html
+
+Integration tests use an isolated MySQL container managed
+by Testcontainers.
+
+## Current Implementation Status
+
+- Owner registration.
+- Mandatory field validation.
+- Minimum age validation.
+- Email uniqueness.
+- Automatic OWNER role assignment.
+- BCrypt password hashing.
+- HTTP exception handling.
+
+Administrator-only authorization will be integrated
+with the authentication implementation.
+
+The current endpoint is intended for local development
+and is not ready for production exposure.

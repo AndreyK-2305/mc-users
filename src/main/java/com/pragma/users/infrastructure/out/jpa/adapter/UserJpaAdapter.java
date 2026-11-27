@@ -1,0 +1,46 @@
+package com.pragma.users.infrastructure.out.jpa.adapter;
+
+import com.pragma.users.domain.model.User;
+import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
+import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
+import com.pragma.users.infrastructure.out.jpa.repository.IUserRepository;
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.sql.SQLException;
+
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class UserJpaAdapter implements IUserPersistencePort {
+
+    private final IUserRepository userRepository;
+    private final IUserEntityMapper userEntityMapper;
+
+    @Override
+    public void saveUser(User user) {
+
+        UserEntity userEntity = userEntityMapper.toEntity(user);
+
+        try {
+            userRepository.save(userEntity);
+
+        } catch (DataIntegrityViolationException exception) {
+
+            if (exception.getMostSpecificCause() instanceof SQLException sqlException
+                    && sqlException.getErrorCode() == 1062
+                    && userRepository.existsByEmail(user.getEmail())) {
+
+                throw new EmailAlreadyExistsException();
+            }
+
+            throw exception;
+        }
+    }
+
+    @Override
+    public boolean verifyUserByEmail(String email) {
+        return userRepository.existsByEmail(email);
+    }
+}

@@ -1,0 +1,104 @@
+package com.pragma.users.domain.usecase;
+
+import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.model.User;
+import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.domain.spi.IPasswordEncodePort;
+import com.pragma.users.domain.spi.IRolePersistencePort;
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import com.pragma.users.domain.exception.UnderAgeUserException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class UserUseCaseTest {
+
+    @Mock
+    private IUserPersistencePort userPersistencePort;
+    @Mock
+    private IPasswordEncodePort passwordEncodePort;
+    @Mock
+    private IRolePersistencePort rolePersistencePort;
+    @InjectMocks
+    private UserUseCase userUseCase;
+    private User user;
+    @BeforeEach
+    void setup(){
+        this.user = new User(
+                "Kevin",
+                "James",
+                "1092000000",
+                "+573000000000",
+                LocalDate.of(2000,1,10),
+                "test@gmail.com",
+                "1234",
+                null
+        );
+    }
+
+    @Test
+    void shouldCreateOwnerWhenEmailDoesNotExist(){
+        //Arrange
+        Role role = new Role("OWNER", "Restaurant owner");
+        when(userPersistencePort.verifyUserByEmail(user.getEmail())).thenReturn(false);
+        when(rolePersistencePort.findRoleByName(role.getName())).thenReturn(Optional.of(role));
+        when(passwordEncodePort.encode("1234")).thenReturn("anotherPassword");
+        //Act
+        userUseCase.createOwner(user);
+        //Assert
+        verify(passwordEncodePort).encode("1234");
+        assertEquals("anotherPassword", user.getPassword());
+        verify(userPersistencePort).saveUser(user);
+        verify(rolePersistencePort).findRoleByName("OWNER");
+        assertEquals(role, user.getRole());
+    }
+
+    @Test
+    void shouldCreateUserWhenEmailAlreadyExist(){
+        //Arrange
+        when(userPersistencePort.verifyUserByEmail(user.getEmail())).thenReturn(true);
+        //Act
+        assertThrows(EmailAlreadyExistsException.class, () ->  userUseCase.createOwner(user));
+        //Assert
+        verify(userPersistencePort, never()).saveUser(any());
+        verify(passwordEncodePort, never()).encode(any());
+    }
+
+    @Test
+    void shouldThrowsExceptionWhenUserIsUnderAge(){
+        //Arrange
+        user.setBirthDate(LocalDate.now().minusYears(15));
+        //Act
+        assertThrows(UnderAgeUserException.class, () ->  userUseCase.createOwner(user));
+        //Assert
+        verifyNoInteractions(
+                userPersistencePort,
+                passwordEncodePort,
+                rolePersistencePort
+        );
+    }
+
+    @Test
+    void shouldThrowsExceptionWhenOwnerRoleDoesNotExist(){
+        //Arrange
+        when(rolePersistencePort.findRoleByName("OWNER")).
+                thenReturn(Optional.empty());
+        //Act
+        assertThrows(RoleNotFoundException.class, () ->  userUseCase.createOwner(user));
+        //Assert
+        verify(userPersistencePort, never()).saveUser(any());
+    }
+}

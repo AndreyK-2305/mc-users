@@ -1,0 +1,175 @@
+package com.pragma.users.infrastructure.out.jpa.adapter;
+
+import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.User;
+import com.pragma.users.infrastructure.out.jpa.entity.RoleEntity;
+import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
+import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
+import com.pragma.users.infrastructure.out.jpa.repository.IUserRepository;
+import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.sql.SQLException;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class UserJpaAdapterTest {
+
+    @Mock
+    private IUserRepository userRepository;
+
+    @Mock
+    private IUserEntityMapper userEntityMapper;
+
+    @InjectMocks
+    private UserJpaAdapter userJpaAdapter;
+
+    private User user;
+    private UserEntity userEntity;
+
+    @BeforeEach
+    void setUp() {
+
+        Role role = new Role("OWNER", "Restaurant owner");
+        role.setId(1L);
+
+        RoleEntity roleEntity = new RoleEntity(
+                1L,
+                "OWNER",
+                "Restaurant owner"
+        );
+
+        user = new User(
+                "Carlos",
+                "Perez",
+                "1092000000",
+                "+573000000000",
+                LocalDate.of(2000, 1, 10),
+                "test@gmail.com",
+                "encodedPassword",
+                role
+        );
+
+        userEntity = new UserEntity(
+                null,
+                "Carlos",
+                "Perez",
+                "1092000000",
+                "+573000000000",
+                LocalDate.of(2000, 1, 10),
+                "test@gmail.com",
+                "encodedPassword",
+                roleEntity
+        );
+    }
+
+    @Test
+    void shouldSaveUser() {
+
+        // Arrange
+        when(userEntityMapper.toEntity(user))
+                .thenReturn(userEntity);
+
+        // Act
+        userJpaAdapter.saveUser(user);
+
+        // Assert
+        verify(userEntityMapper).toEntity(user);
+        verify(userRepository).save(userEntity);
+    }
+
+    @Test
+    void shouldReturnTrueWhenEmailExists() {
+
+        // Arrange
+        when(userRepository.existsByEmail(user.getEmail()))
+                .thenReturn(true);
+
+        // Act
+        boolean result =
+                userJpaAdapter.verifyUserByEmail(user.getEmail());
+
+        // Assert
+        assertTrue(result);
+
+        verify(userRepository).existsByEmail(user.getEmail());
+        verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldReturnFalseWhenEmailDoesNotExist() {
+
+        // Arrange
+        when(userRepository.existsByEmail(user.getEmail()))
+                .thenReturn(false);
+
+        // Act
+        boolean result =
+                userJpaAdapter.verifyUserByEmail(user.getEmail());
+
+        // Assert
+        assertFalse(result);
+
+        verify(userRepository).existsByEmail(user.getEmail());
+        verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDuplicateEmailOccursDuringSave() {
+
+        // Arrange
+        when(userEntityMapper.toEntity(user))
+                .thenReturn(userEntity);
+
+        when(userRepository.save(userEntity))
+                .thenThrow(new DataIntegrityViolationException(
+                        "Duplicate entry",
+                        new SQLException("Duplicate entry", "23000", 1062)
+                ));
+
+        when(userRepository.existsByEmail(user.getEmail()))
+                .thenReturn(true);
+
+        // Act & Assert
+        assertThrows(
+                EmailAlreadyExistsException.class,
+                () -> userJpaAdapter.saveUser(user)
+        );
+    }
+
+    @Test
+    void shouldPropagateOtherIntegrityViolations() {
+
+        // Arrange
+        when(userEntityMapper.toEntity(user))
+                .thenReturn(userEntity);
+
+        DataIntegrityViolationException exception =
+                new DataIntegrityViolationException("Foreign key violation");
+
+        when(userRepository.save(userEntity))
+                .thenThrow(exception);
+
+        // Act & Assert
+        assertSame(
+                exception,
+                assertThrows(
+                        DataIntegrityViolationException.class,
+                        () -> userJpaAdapter.saveUser(user)
+                )
+        );
+
+        verify(userRepository, never()).existsByEmail(anyString());
+    }
+}

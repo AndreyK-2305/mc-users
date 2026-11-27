@@ -1,0 +1,94 @@
+package com.pragma.users.application.handler.impl;
+
+import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.mapper.IOwnerRequestMapper;
+import com.pragma.users.domain.api.IUserServicePort;
+import com.pragma.users.domain.exception.UnderAgeUserException;
+import com.pragma.users.domain.model.User;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class UserHandlerTest {
+
+    @Mock
+    private IUserServicePort userServicePort;
+
+    @Mock
+    private IOwnerRequestMapper ownerRequestMapper;
+
+    @InjectMocks
+    private UserHandler userHandler;
+
+    private OwnerRequestDto ownerRequestDto;
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+        ownerRequestDto = new OwnerRequestDto(
+                "Carlos",
+                "Perez",
+                "1092000000",
+                "+573000000000",
+                LocalDate.of(2000, 1, 10),
+                "test@gmail.com",
+                "1234"
+        );
+
+        user = new User(
+                ownerRequestDto.getName(),
+                ownerRequestDto.getLastName(),
+                ownerRequestDto.getDocumentNumber(),
+                ownerRequestDto.getPhoneNumber(),
+                ownerRequestDto.getBirthDate(),
+                ownerRequestDto.getEmail(),
+                ownerRequestDto.getPassword(),
+                null
+        );
+    }
+
+    @Test
+    void shouldDelegateOwnerCreationToDomain() {
+
+        // Arrange
+        when(ownerRequestMapper.toUser(ownerRequestDto))
+                .thenReturn(user);
+
+        // Act
+        userHandler.createOwner(ownerRequestDto);
+
+        // Assert
+        verify(ownerRequestMapper).toUser(ownerRequestDto);
+        verify(userServicePort).createOwner(user);
+    }
+
+    @Test
+    void shouldPropagateUnderageUserException() {
+
+        // Arrange
+        when(ownerRequestMapper.toUser(ownerRequestDto))
+                .thenReturn(user);
+
+        doThrow(new UnderAgeUserException())
+                .when(userServicePort).createOwner(user);
+
+        // Act & Assert
+        assertThrows(
+                UnderAgeUserException.class,
+                () -> userHandler.createOwner(ownerRequestDto)
+        );
+
+        verify(ownerRequestMapper).toUser(ownerRequestDto);
+        verify(userServicePort).createOwner(user);
+    }
+}
