@@ -1,7 +1,7 @@
 package com.pragma.users.domain.model;
 
 public class Role {
-    private long id;
+    private Long id;
     private String name;
     private String description;
 
