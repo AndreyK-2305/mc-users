@@ -8,6 +8,7 @@ import com.pragma.users.domain.spi.IPasswordEncodePort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.api.IUserServicePort;
 
 public class UserUseCase implements IUserServicePort {
@@ -45,4 +46,9 @@ public class UserUseCase implements IUserServicePort {
         userPersistencePort.saveUser(user);
     }
 
+    @Override
+    public String getUserRole(Long userId) {
+        return userPersistencePort.findRoleNameByUserId(userId)
+                .orElseThrow(UserNotFoundException::new);
+    }
 }

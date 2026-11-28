@@ -9,6 +9,7 @@ import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.sql.SQLException;
+import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,5 +43,10 @@ public class UserJpaAdapter implements IUserPersistencePort {
     @Override
     public boolean verifyUserByEmail(String email) {
         return userRepository.existsByEmail(email);
+    }
+
+    @Override
+    public Optional<String> findRoleNameByUserId(Long userId) {
+        return userRepository.findRoleNameByUserId(userId);
     }
 }

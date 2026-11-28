@@ -1,6 +1,7 @@
 package com.pragma.users.infrastructure.input.rest;
 
 import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,11 +9,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.SchemaProperty;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -57,5 +61,40 @@ public class UserRestController {
         userHandler.createOwner(ownerRequestDto);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "Retrieve a user's role")
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "User role retrieved successfully",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UserRoleResponseDto.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid user identifier format",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "User not found",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(type = "object", requiredProperties = "message"),
+                            schemaProperties = @SchemaProperty(
+                                    name = "message",
+                                    schema = @Schema(type = "string", example = "User not found")
+                            )
+                    )
+            )
+    })
+    @GetMapping("/{id}/role")
+    public ResponseEntity<UserRoleResponseDto> getUserRole(
+            @PathVariable("id") Long userId
+    ) {
+        return ResponseEntity.ok(userHandler.getUserRole(userId));
     }
 }
