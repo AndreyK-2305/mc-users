@@ -3,6 +3,7 @@ package com.pragma.users.infrastructure.exceptionhandler;
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.infrastructure.exception.NoDataFoundException;
 
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,14 @@ public class ControllerAdvisor {
                         MESSAGE,
                         ExceptionResponse.NO_DATA_FOUND.getMessage()
                 ));
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleUserNotFoundException(
+            UserNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of(MESSAGE, exception.getMessage()));
     }
 
     @ExceptionHandler(UnderAgeUserException.class)

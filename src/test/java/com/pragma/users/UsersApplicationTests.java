@@ -16,6 +16,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -42,6 +43,7 @@ class UsersApplicationTests {
     private PasswordEncoder passwordEncoder;
 
     private static final String ENDPOINT = "/users/owners";
+    private static final String ROLE_ENDPOINT = "/users/{id}/role";
     private static final String PASSWORD = "TestPassword123";
 
     private String createRequest(String email) {
@@ -133,5 +135,38 @@ class UsersApplicationTests {
         );
 
         assertEquals(1, count);
+    }
+
+    @Test
+    void shouldReturnRoleForPersistedOwner() throws Exception {
+        // Arrange
+        String email = "role-lookup-owner@test.com";
+        mockMvc.perform(post(ENDPOINT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createRequest(email)))
+                .andExpect(status().isCreated());
+
+        Long userId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?",
+                Long.class,
+                email
+        );
+        assertNotNull(userId);
+
+        // Act & Assert
+        mockMvc.perform(get(ROLE_ENDPOINT, userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("OWNER"));
+    }
+
+    @Test
+    void shouldReturnNotFoundForMissingUser() throws Exception {
+        // Arrange
+        Long userId = Long.MAX_VALUE;
+
+        // Act & Assert
+        mockMvc.perform(get(ROLE_ENDPOINT, userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"));
     }
 }

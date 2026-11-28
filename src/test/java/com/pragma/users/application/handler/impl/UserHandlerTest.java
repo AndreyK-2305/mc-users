@@ -1,6 +1,7 @@
 package com.pragma.users.application.handler.impl;
 
 import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.mapper.IOwnerRequestMapper;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.exception.UnderAgeUserException;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -90,5 +92,20 @@ class UserHandlerTest {
 
         verify(ownerRequestMapper).toUser(ownerRequestDto);
         verify(userServicePort).createOwner(user);
+    }
+
+    @Test
+    void shouldDelegateRoleLookupToDomainAndReturnRoleResponse() {
+        // Arrange
+        Long userId = 1L;
+        when(userServicePort.getUserRole(userId)).thenReturn("OWNER");
+
+        // Act
+        UserRoleResponseDto response = userHandler.getUserRole(userId);
+
+        // Assert
+        assertEquals(new UserRoleResponseDto("OWNER"), response);
+        verify(userServicePort).getUserRole(userId);
+        verifyNoInteractions(ownerRequestMapper);
     }
 }

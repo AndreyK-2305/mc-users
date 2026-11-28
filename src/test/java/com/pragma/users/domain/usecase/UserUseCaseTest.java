@@ -8,6 +8,7 @@ import com.pragma.users.domain.spi.IPasswordEncodePort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -100,5 +101,50 @@ public class UserUseCaseTest {
         assertThrows(RoleNotFoundException.class, () ->  userUseCase.createOwner(user));
         //Assert
         verify(userPersistencePort, never()).saveUser(any());
+    }
+
+    @Test
+    void shouldReturnOwnerRoleWhenUserExists() {
+        // Arrange
+        Long userId = 1L;
+        when(userPersistencePort.findRoleNameByUserId(userId))
+                .thenReturn(Optional.of("OWNER"));
+
+        // Act
+        String role = userUseCase.getUserRole(userId);
+
+        // Assert
+        assertEquals("OWNER", role);
+    }
+
+    @Test
+    void shouldReturnCustomerRoleWhenUserExists() {
+        // Arrange
+        Long userId = 2L;
+        when(userPersistencePort.findRoleNameByUserId(userId))
+                .thenReturn(Optional.of("CUSTOMER"));
+
+        // Act
+        String role = userUseCase.getUserRole(userId);
+
+        // Assert
+        assertEquals("CUSTOMER", role);
+    }
+
+    @Test
+    void shouldThrowUserNotFoundExceptionWhenUserDoesNotExist() {
+        // Arrange
+        Long userId = 3L;
+        when(userPersistencePort.findRoleNameByUserId(userId))
+                .thenReturn(Optional.empty());
+
+        // Act
+        UserNotFoundException exception = assertThrows(
+                UserNotFoundException.class,
+                () -> userUseCase.getUserRole(userId)
+        );
+
+        // Assert
+        assertEquals("User not found", exception.getMessage());
     }
 }

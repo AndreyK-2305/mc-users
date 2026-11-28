@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -171,5 +172,39 @@ class UserJpaAdapterTest {
         );
 
         verify(userRepository, never()).existsByEmail(anyString());
+    }
+
+    @Test
+    void shouldReturnRoleNameFromRepository() {
+        // Arrange
+        Long userId = 1L;
+        when(userRepository.findRoleNameByUserId(userId))
+                .thenReturn(Optional.of("OWNER"));
+
+        // Act
+        Optional<String> role = userJpaAdapter.findRoleNameByUserId(userId);
+
+        // Assert
+        assertEquals(Optional.of("OWNER"), role);
+        verify(userRepository).findRoleNameByUserId(userId);
+        verifyNoMoreInteractions(userRepository);
+        verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldReturnEmptyRoleWhenUserDoesNotExist() {
+        // Arrange
+        Long userId = 2L;
+        when(userRepository.findRoleNameByUserId(userId))
+                .thenReturn(Optional.empty());
+
+        // Act
+        Optional<String> role = userJpaAdapter.findRoleNameByUserId(userId);
+
+        // Assert
+        assertEquals(Optional.empty(), role);
+        verify(userRepository).findRoleNameByUserId(userId);
+        verifyNoMoreInteractions(userRepository);
+        verifyNoInteractions(userEntityMapper);
     }
 }
