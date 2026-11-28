@@ -1,10 +1,12 @@
 package com.pragma.users.infrastructure.input.rest;
 
 import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -28,6 +31,7 @@ class UserRestControllerTest {
     private IUserHandler userHandler;
 
     private static final String ENDPOINT = "/users/owners";
+    private static final String ROLE_ENDPOINT = "/users/{id}/role";
 
     private static final String VALID_REQUEST = """
             {
@@ -123,5 +127,32 @@ class UserRestControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message")
                         .value("Internal role configuration error"));
+    }
+
+    @Test
+    void shouldReturnOwnerRoleWhenUserExists() throws Exception {
+        // Arrange
+        Long userId = 1L;
+        when(userHandler.getUserRole(userId))
+                .thenReturn(new UserRoleResponseDto("OWNER"));
+
+        // Act & Assert
+        mockMvc.perform(get(ROLE_ENDPOINT, userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("OWNER"))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        // Arrange
+        Long userId = 2L;
+        when(userHandler.getUserRole(userId)).thenThrow(new UserNotFoundException());
+
+        // Act & Assert
+        mockMvc.perform(get(ROLE_ENDPOINT, userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"))
+                .andExpect(jsonPath("$.length()").value(1));
     }
 }
