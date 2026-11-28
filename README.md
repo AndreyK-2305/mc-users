@@ -81,6 +81,10 @@ OWNER, EMPLOYEE and CUSTOMER roles.
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | /users/owners | Create a restaurant owner |
+| GET | /users/{id}/role | Retrieve a user's role by ID |
+
+The role lookup endpoint is intended for communication between microservices.
+Authentication and authorization for this endpoint are pending.
 
 ## Testing
 
