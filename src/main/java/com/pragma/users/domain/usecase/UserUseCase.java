@@ -1,6 +1,7 @@
 package com.pragma.users.domain.usecase;
 
 import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.InvalidCustomerRoleException;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IUserPersistencePort;
@@ -18,6 +19,7 @@ public class UserUseCase implements IUserServicePort {
     private final  IPasswordEncodePort passwordEncodePort;
 
     private static final String OWNER_ROLE = "OWNER";   //Constant to reference Owner Role may change
+    private static final String CUSTOMER_ROLE = "CUSTOMER";
 
     public UserUseCase(
             IUserPersistencePort userPersistencePort,
@@ -43,6 +45,22 @@ public class UserUseCase implements IUserServicePort {
 
         user.setRole(role);
         user.setPassword(passwordEncodePort.encode(user.getPassword()));
+        userPersistencePort.saveUser(user);
+    }
+
+    @Override
+    public void createCustomer(User user, Long roleId) {
+        Role role = rolePersistencePort.findRoleById(roleId)
+                .filter(found -> CUSTOMER_ROLE.equals(found.getName()))
+                .orElseThrow(InvalidCustomerRoleException::new);
+
+        if (userPersistencePort.verifyUserByEmail(user.getEmail())) {
+            throw new EmailAlreadyExistsException();
+        }
+
+        user.setRole(role);
+        user.setPassword(passwordEncodePort.encode(user.getPassword()));
+        user.setEnabled(true);
         userPersistencePort.saveUser(user);
     }
 
