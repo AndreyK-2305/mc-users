@@ -20,4 +20,9 @@ public class RoleJpaAdapter implements IRolePersistencePort {
         return roleRepository.findByName(name)
                 .map(roleEntityMapper::toRole);
     }
+
+    @Override
+    public Optional<Role> findRoleById(Long id) {
+        return roleRepository.findById(id).map(roleEntityMapper::toRole);
+    }
 }

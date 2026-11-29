@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.time.LocalDate;
 
@@ -13,7 +12,6 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class UserEntity {
 
     @Id
@@ -32,8 +30,11 @@ public class UserEntity {
     @Column(name = "phone_number", nullable = false, length = 13)
     private String phoneNumber;
 
-    @Column(name = "birth_date", nullable = false)
+    @Column(name = "birth_date")
     private LocalDate birthDate;
+
+    @Column(nullable = false)
+    private boolean enabled = true;
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -44,4 +45,18 @@ public class UserEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)
     private RoleEntity role;
+
+    public UserEntity(Long id, String name, String lastName, String documentNumber,
+                      String phoneNumber, LocalDate birthDate, String email,
+                      String password, RoleEntity role) {
+        this.id = id;
+        this.name = name;
+        this.lastName = lastName;
+        this.documentNumber = documentNumber;
+        this.phoneNumber = phoneNumber;
+        this.birthDate = birthDate;
+        this.email = email;
+        this.password = password;
+        this.role = role;
+    }
 }

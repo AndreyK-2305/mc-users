@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.configuration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,7 +28,8 @@ public class SecurityConfiguration {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            @Value("${internal.service-token:}") String serviceToken
     ) throws Exception {
 
         http
@@ -58,6 +60,9 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 HttpMethod.GET, "/users/*/role"
                         ).hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/internal/employees", "/internal/employees/*/activate")
+                        .access(new InternalEmployeeAuthorization(serviceToken)::authorize)
 
                         .anyRequest().denyAll()
                 )

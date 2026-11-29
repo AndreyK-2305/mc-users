@@ -1,12 +1,15 @@
 package com.pragma.users.infrastructure.configuration;
 
 import com.pragma.users.domain.api.IAuthServicePort;
+import com.pragma.users.domain.api.IEmployeeServicePort;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.spi.IPasswordEncodePort;
+import com.pragma.users.domain.spi.IEmployeePersistencePort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.usecase.AuthUseCase;
+import com.pragma.users.domain.usecase.EmployeeUseCase;
 import com.pragma.users.domain.usecase.UserUseCase;
 
 import com.pragma.users.infrastructure.out.jpa.adapter.RoleJpaAdapter;
@@ -89,5 +92,12 @@ public class BeanConfiguration {
                 passwordEncodePort,
                 tokenProviderPort
         );
+    }
+
+    @Bean
+    public IEmployeeServicePort employeeServicePort(IEmployeePersistencePort employeePersistencePort,
+            IUserPersistencePort userPersistencePort, IRolePersistencePort rolePersistencePort,
+            IPasswordEncodePort passwordEncodePort) {
+        return new EmployeeUseCase(employeePersistencePort, userPersistencePort, rolePersistencePort, passwordEncodePort);
     }
 }

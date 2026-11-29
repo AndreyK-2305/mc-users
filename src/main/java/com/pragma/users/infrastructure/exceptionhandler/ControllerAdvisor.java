@@ -1,6 +1,9 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import com.pragma.users.domain.exception.EmployeeOperationConflictException;
+import com.pragma.users.domain.exception.EmployeeOperationNotFoundException;
+import com.pragma.users.domain.exception.InvalidEmployeeRoleException;
 import com.pragma.users.domain.exception.InvalidCredentialsException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
@@ -56,12 +59,26 @@ public class ControllerAdvisor {
                 .body(Map.of(MESSAGE, exception.getMessage()));
     }
 
-    @ExceptionHandler(EmailAlreadyExistsException.class)
-    public ResponseEntity<Map<String, String>> handleEmailAlreadyExistsException(
-            EmailAlreadyExistsException exception
+    @ExceptionHandler({EmailAlreadyExistsException.class, EmployeeOperationConflictException.class})
+    public ResponseEntity<Map<String, String>> handleConflict(
+            RuntimeException exception
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of(MESSAGE, exception.getMessage()));
+    }
+
+    @ExceptionHandler(EmployeeOperationNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleEmployeeOperationNotFoundException(
+            EmployeeOperationNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(MESSAGE, exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidEmployeeRoleException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidEmployeeRoleException(
+            InvalidEmployeeRoleException exception
+    ) {
+        return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage()));
     }
 
     @ExceptionHandler(RoleNotFoundException.class)

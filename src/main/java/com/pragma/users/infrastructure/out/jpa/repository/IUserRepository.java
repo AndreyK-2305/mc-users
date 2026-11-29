@@ -3,6 +3,7 @@ package com.pragma.users.infrastructure.out.jpa.repository;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +23,8 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
     );
     @EntityGraph(attributePaths = "role")
     Optional<UserEntity> findByEmail(String email);
+
+    @Modifying
+    @Query("UPDATE UserEntity account SET account.enabled = true WHERE account.id = :id AND account.enabled = false")
+    void enableEmployee(@Param("id") long employeeId);
 }
