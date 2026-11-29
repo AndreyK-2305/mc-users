@@ -8,4 +8,5 @@ public interface IUserPersistencePort {
     void saveUser(User user);
     boolean verifyUserByEmail(String email);
     Optional<String> findRoleNameByUserId(Long userId);
+    Optional<User> findByEmail(String email);
 }
