@@ -1,6 +1,7 @@
 package com.pragma.users.infrastructure.input.rest;
 
 import com.pragma.users.application.dto.request.OwnerRequestDto;
+import com.pragma.users.application.dto.request.CustomerRequestDto;
 import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.SchemaProperty;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +26,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
-@SecurityRequirement(name = "bearerAuth")
 @Tag(
         name = "Users",
         description = "User management operations"
@@ -33,6 +34,7 @@ public class UserRestController {
 
     private final IUserHandler userHandler;
 
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(
             summary = "Create a restaurant owner",
             description = "Registers an adult user with the OWNER role"
@@ -75,6 +77,22 @@ public class UserRestController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @PostMapping("/customers")
+    @SecurityRequirements
+    @Operation(summary = "Register a customer", description = "Public registration for the CUSTOMER role")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Customer created successfully", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid request or roleId does not identify CUSTOMER"),
+            @ApiResponse(responseCode = "409", description = "Email already exists")
+    })
+    public ResponseEntity<Void> createCustomer(
+            @Valid @RequestBody CustomerRequestDto customerRequestDto
+    ) {
+        userHandler.createCustomer(customerRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Retrieve a user's role")
     @ApiResponses(value = {
             @ApiResponse(

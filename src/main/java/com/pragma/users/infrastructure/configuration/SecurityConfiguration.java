@@ -48,6 +48,10 @@ public class SecurityConfiguration {
                         ).permitAll()
 
                         .requestMatchers(
+                                HttpMethod.POST, "/users/customers"
+                        ).permitAll()
+
+                        .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"

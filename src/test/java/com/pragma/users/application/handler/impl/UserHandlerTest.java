@@ -1,5 +1,7 @@
 package com.pragma.users.application.handler.impl;
 
+import com.pragma.users.application.dto.request.CustomerRequestDto;
+import com.pragma.users.application.mapper.ICustomerRequestMapper;
 import com.pragma.users.application.dto.request.OwnerRequestDto;
 import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.mapper.IOwnerRequestMapper;
@@ -28,6 +30,9 @@ class UserHandlerTest {
 
     @Mock
     private IOwnerRequestMapper ownerRequestMapper;
+
+    @Mock
+    private ICustomerRequestMapper customerRequestMapper;
 
     @InjectMocks
     private UserHandler userHandler;
@@ -106,6 +111,18 @@ class UserHandlerTest {
         // Assert
         assertEquals(new UserRoleResponseDto("OWNER"), response);
         verify(userServicePort).getUserRole(userId);
+        verifyNoInteractions(ownerRequestMapper);
+    }
+
+    @Test
+    void shouldMapAndDelegateCustomerRegistrationWithRoleId() {
+        CustomerRequestDto request = new CustomerRequestDto();
+        request.setRoleId(981L);
+        when(customerRequestMapper.toUser(request)).thenReturn(user);
+
+        userHandler.createCustomer(request);
+
+        verify(userServicePort).createCustomer(user, 981L);
         verifyNoInteractions(ownerRequestMapper);
     }
 }

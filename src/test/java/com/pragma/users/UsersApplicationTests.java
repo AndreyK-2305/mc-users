@@ -1,6 +1,7 @@
 package com.pragma.users;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.pragma.users.infrastructure.configuration.AdminInitializer;
 import com.pragma.users.support.RsaTestKeys;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,9 +33,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -50,11 +55,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UsersApplicationTests {
 
     private static final String ENDPOINT = "/users/owners";
+    private static final String CUSTOMER_ENDPOINT = "/users/customers";
     private static final String ROLE_ENDPOINT = "/users/{id}/role";
     private static final String LOGIN_ENDPOINT = "/auth/login";
     private static final String PASSWORD = "TestPassword123";
     private static final String ADMIN_EMAIL = "integration-admin@example.test";
     private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
+    private static final String INTERNAL_SERVICE_TOKEN = UUID.randomUUID().toString();
 
     @Container
     @ServiceConnection
@@ -78,6 +85,7 @@ class UsersApplicationTests {
         registry.add("bootstrap.admin.enabled", () -> true);
         registry.add("bootstrap.admin.email", () -> ADMIN_EMAIL);
         registry.add("bootstrap.admin.password", () -> ADMIN_PASSWORD);
+        registry.add("internal.service-token", () -> INTERNAL_SERVICE_TOKEN);
     }
 
     @Autowired
@@ -348,6 +356,165 @@ class UsersApplicationTests {
         assertEquals(1, count);
         String savedHash = jdbcTemplate.queryForObject(passwordQuery, String.class, ADMIN_EMAIL);
         assertTrue(originalHash.equals(savedHash));
+    }
+
+    @Test
+    void shouldRegisterCustomerAndIssueCustomerJwtOnLogin() throws Exception {
+        ObjectNode request = customerRequest();
+        String email = request.path("email").asText();
+        String password = request.path("password").asText();
+
+        mockMvc.perform(registerCustomer(request))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(""));
+
+        var customer = jdbcTemplate.queryForMap("""
+                SELECT u.id, u.birth_date, u.enabled, u.password, r.name AS role_name
+                FROM users u JOIN roles r ON r.id = u.role_id WHERE u.email = ?
+                """, email);
+        assertEquals("CUSTOMER", customer.get("role_name"));
+        assertNull(customer.get("birth_date"));
+        assertEquals(Boolean.TRUE, customer.get("enabled"));
+        String storedPassword = (String) customer.get("password");
+        assertTrue(storedPassword != null && !storedPassword.equals(password)
+                && passwordEncoder.matches(password, storedPassword));
+
+        Jwt jwt = jwtDecoder.decode(loginAs(email, password));
+        assertEquals("CUSTOMER", jwt.getClaimAsString("role"));
+        assertEquals(customer.get("id").toString(), jwt.getSubject());
+        assertEquals("RS256", jwt.getHeaders().get("alg"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER", "EMPLOYEE", "MISSING"})
+    void shouldRejectRegistrationWhenRoleIdDoesNotIdentifyCustomer(String role) throws Exception {
+        long roleId = "MISSING".equals(role) ? Long.MAX_VALUE : roleId(role);
+        ObjectNode request = customerRequest().put("roleId", roleId);
+
+        mockMvc.perform(registerCustomer(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("roleId must identify the CUSTOMER role"));
+
+        assertEquals(0, countUsersByEmail(request.path("email").asText()));
+    }
+
+    @Test
+    void shouldReturnConflictForDuplicateCustomerEmail() throws Exception {
+        ObjectNode request = customerRequest();
+        mockMvc.perform(registerCustomer(request)).andExpect(status().isCreated());
+
+        mockMvc.perform(registerCustomer(request))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already exist"));
+
+        assertEquals(1, countUsersByEmail(request.path("email").asText()));
+    }
+
+    @Test
+    void shouldCreateOnlyOneCustomerWhenRegistrationsRaceForSameEmail() throws Exception {
+        ObjectNode request = customerRequest();
+        var first = registerCustomer(request);
+        var second = registerCustomer(request);
+        CyclicBarrier start = new CyclicBarrier(2);
+        try (var threads = Executors.newFixedThreadPool(2)) {
+            var a = threads.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return mockMvc.perform(first).andReturn();
+            });
+            var b = threads.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return mockMvc.perform(second).andReturn();
+            });
+            List<MvcResult> results = List.of(a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS));
+            assertEquals(List.of(201, 409), results.stream().map(result -> result.getResponse().getStatus()).sorted().toList());
+            MvcResult conflict = results.stream().filter(result -> result.getResponse().getStatus() == 409)
+                    .findFirst().orElseThrow();
+            assertEquals("Email already exist", objectMapper.readTree(conflict.getResponse().getContentAsByteArray())
+                    .path("message").asText());
+        }
+        assertEquals(1, countUsersByEmail(request.path("email").asText()));
+    }
+
+    @Test
+    void shouldIgnoreServerManagedFieldsWhenRegisteringCustomer() throws Exception {
+        Long administratorId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, ADMIN_EMAIL);
+        ObjectNode request = customerRequest()
+                .put("id", administratorId)
+                .put("enabled", false)
+                .put("birthDate", "2020-01-01");
+        request.putObject("role").put("id", roleId("ADMIN")).put("name", "ADMIN");
+
+        mockMvc.perform(registerCustomer(request)).andExpect(status().isCreated());
+
+        var account = jdbcTemplate.queryForMap("""
+                SELECT u.id, u.enabled, u.birth_date, r.name AS role_name
+                FROM users u JOIN roles r ON u.role_id = r.id WHERE u.email = ?
+                """, request.path("email").asText());
+        assertNotEquals(administratorId, account.get("id"));
+        assertEquals("CUSTOMER", account.get("role_name"));
+        assertEquals(Boolean.TRUE, account.get("enabled"));
+        assertNull(account.get("birth_date"));
+    }
+
+    @Test
+    void shouldDenyAdminAndOwnerOperationsToNewCustomer() throws Exception {
+        ObjectNode request = customerRequest();
+        mockMvc.perform(registerCustomer(request)).andExpect(status().isCreated());
+        String token = loginAs(request.path("email").asText(), request.path("password").asText());
+
+        mockMvc.perform(post(ENDPOINT).header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(createRequest("attempted-owner@example.test")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(ROLE_ENDPOINT, 1L).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/internal/employees").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .header("X-Service-Token", INTERNAL_SERVICE_TOKEN)
+                        .header("Idempotency-Key", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customerRequest().put("restaurantId", 1L).put("roleId", roleId("EMPLOYEE")).toString()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/internal/employees/1/activate").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .header("X-Service-Token", INTERNAL_SERVICE_TOKEN)
+                        .header("Idempotency-Key", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"restaurantId\":1}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldDescribeCustomerRegistrationAsPublicInOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/users/customers'].post.security").isEmpty())
+                .andExpect(jsonPath("$.paths['/users/customers'].post.responses['201'].content").doesNotExist())
+                .andExpect(jsonPath("$.paths['/users/customers'].post.responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/users/customers'].post.responses['409']").exists())
+                .andExpect(jsonPath("$.components.schemas.CustomerRequestDto.properties.roleId.type").value("integer"))
+                .andExpect(jsonPath("$.components.schemas.CustomerRequestDto.properties.password.writeOnly").value(true))
+                .andExpect(jsonPath("$.paths['/users/owners'].post.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/users/{id}/role'].get.security[0].bearerAuth").isArray());
+    }
+
+    private ObjectNode customerRequest() {
+        return objectMapper.createObjectNode()
+                .put("name", "Daniel")
+                .put("lastName", "Rodriguez")
+                .put("documentNumber", "1092000000")
+                .put("phoneNumber", "+573000000000")
+                .put("email", UUID.randomUUID() + "@example.test")
+                .put("roleId", roleId("CUSTOMER"))
+                .put("password", UUID.randomUUID().toString());
+    }
+
+    private MockHttpServletRequestBuilder registerCustomer(ObjectNode request) {
+        return post(CUSTOMER_ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(request.toString());
+    }
+
+    private long roleId(String name) {
+        return jdbcTemplate.queryForObject("SELECT id FROM roles WHERE name = ?", Long.class, name);
+    }
+
+    private int countUsersByEmail(String email) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
     }
 
     private String loginAs(String email, String password) throws Exception {
