@@ -5,9 +5,11 @@ import com.pragma.users.infrastructure.out.jpa.repository.IRoleRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class RoleInitializer implements CommandLineRunner {
 

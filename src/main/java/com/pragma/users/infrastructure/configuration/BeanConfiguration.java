@@ -1,9 +1,12 @@
 package com.pragma.users.infrastructure.configuration;
 
+import com.pragma.users.domain.api.IAuthServicePort;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.spi.IPasswordEncodePort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
+import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.domain.usecase.AuthUseCase;
 import com.pragma.users.domain.usecase.UserUseCase;
 
 import com.pragma.users.infrastructure.out.jpa.adapter.RoleJpaAdapter;
@@ -13,11 +16,12 @@ import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
 import com.pragma.users.infrastructure.out.jpa.repository.IRoleRepository;
 import com.pragma.users.infrastructure.out.jpa.repository.IUserRepository;
 import com.pragma.users.infrastructure.out.security.adapter.BCryptPasswordAdapter;
-
+import com.pragma.users.infrastructure.out.security.adapter.JwtTokenAdapter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 
 @Configuration
 public class BeanConfiguration {
@@ -66,6 +70,24 @@ public class BeanConfiguration {
                 userPersistencePort,
                 passwordEncodePort,
                 rolePersistencePort
+        );
+    }
+
+    @Bean
+    public ITokenProviderPort tokenProviderPort(JwtEncoder jwtEncoder) {
+        return new JwtTokenAdapter(jwtEncoder);
+    }
+
+    @Bean
+    public IAuthServicePort authServicePort(
+            IUserPersistencePort userPersistencePort,
+            IPasswordEncodePort passwordEncodePort,
+            ITokenProviderPort tokenProviderPort
+    ) {
+        return new AuthUseCase(
+                userPersistencePort,
+                passwordEncodePort,
+                tokenProviderPort
         );
     }
 }

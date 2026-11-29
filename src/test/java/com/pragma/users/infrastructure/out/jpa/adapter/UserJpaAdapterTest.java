@@ -207,4 +207,27 @@ class UserJpaAdapterTest {
         verifyNoMoreInteractions(userRepository);
         verifyNoInteractions(userEntityMapper);
     }
+
+    @Test
+    void shouldMapUserFoundByEmail() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(userEntity));
+        when(userEntityMapper.toUser(userEntity)).thenReturn(user);
+
+        Optional<User> found = userJpaAdapter.findByEmail(user.getEmail());
+
+        assertEquals(Optional.of(user), found);
+        verify(userRepository).findByEmail(user.getEmail());
+        verify(userEntityMapper).toUser(userEntity);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenEmailIsMissing() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.empty());
+
+        Optional<User> found = userJpaAdapter.findByEmail(user.getEmail());
+
+        assertTrue(found.isEmpty());
+        verify(userRepository).findByEmail(user.getEmail());
+        verifyNoInteractions(userEntityMapper);
+    }
 }

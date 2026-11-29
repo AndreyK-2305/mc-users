@@ -13,5 +13,16 @@ spring:
     show-sql: true
     open-in-view: false
 
+security:
+  jwt:
+    private-key: ${JWT_PRIVATE_KEY:file:./.keys/private.pem}
+    public-key: ${JWT_PUBLIC_KEY:file:./.keys/public.pem}
+
+bootstrap:
+  admin:
+    enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
 appDescription: "Pragma Powerup - Users Microservice"
 appVersion: "1.0.0"

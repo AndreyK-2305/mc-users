@@ -41,6 +41,9 @@ dependencies {
 
 	// Security
 	implementation 'org.springframework.security:spring-security-crypto'
+	implementation 'org.springframework.security:spring-security-oauth2-jose'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+	testImplementation 'org.springframework.security:spring-security-test'
 
 	// Spring Boot
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'

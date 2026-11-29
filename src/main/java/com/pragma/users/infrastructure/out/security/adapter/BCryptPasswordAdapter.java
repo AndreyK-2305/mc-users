@@ -13,4 +13,9 @@ public class BCryptPasswordAdapter implements IPasswordEncodePort {
     public String encode(String password) {
         return passwordEncoder.encode(password);
     }
+
+    @Override
+    public boolean matches(String rawPassword, String encodedPassword) {
+        return passwordEncoder.matches(rawPassword, encodedPassword);
+    }
 }
