@@ -1,6 +1,7 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
+import com.pragma.users.domain.exception.InvalidCredentialsException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
 import com.pragma.users.domain.exception.UserNotFoundException;
@@ -19,6 +20,14 @@ import java.util.Map;
 public class ControllerAdvisor {
 
     private static final String MESSAGE = "message";
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCredentialsException(
+            InvalidCredentialsException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of(MESSAGE, exception.getMessage()));
+    }
 
     @ExceptionHandler(NoDataFoundException.class)
     public ResponseEntity<Map<String, String>> handleNoDataFoundException(

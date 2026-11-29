@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.SchemaProperty;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
+@SecurityRequirement(name = "bearerAuth")
 @Tag(
         name = "Users",
         description = "User management operations"
@@ -44,6 +46,16 @@ public class UserRestController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Invalid request or underage user"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Bearer token is missing or invalid",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the ADMIN role",
+                    content = @Content
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -76,6 +88,16 @@ public class UserRestController {
             @ApiResponse(
                     responseCode = "400",
                     description = "Invalid user identifier format",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Bearer token is missing or invalid",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not have the ADMIN role",
                     content = @Content
             ),
             @ApiResponse(

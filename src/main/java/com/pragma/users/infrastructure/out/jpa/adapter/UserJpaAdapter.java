@@ -49,4 +49,10 @@ public class UserJpaAdapter implements IUserPersistencePort {
     public Optional<String> findRoleNameByUserId(Long userId) {
         return userRepository.findRoleNameByUserId(userId);
     }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .map(userEntityMapper::toUser);
+    }
 }
