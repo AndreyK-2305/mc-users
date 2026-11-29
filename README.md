@@ -80,10 +80,11 @@ session before starting Gradle.
 | `ADMIN_BOOTSTRAP_ENABLED` | Enables the initial administrator, defaults to `false` |
 | `ADMIN_EMAIL` | Email address of the initial administrator |
 | `ADMIN_PASSWORD` | Initial administrator password, at least 12 characters and at most 72 UTF-8 bytes |
+| `INTERNAL_SERVICE_TOKEN` | Shared credential for the trusted employee workflow. An empty or missing value disables the two internal employee operations. |
 
 ```powershell
 Get-Content -LiteralPath .env | ForEach-Object {
-    if ($_ -match '^(DB_PASSWORD|DB_URL|DB_USERNAME|JWT_PRIVATE_KEY|JWT_PUBLIC_KEY|ADMIN_BOOTSTRAP_ENABLED|ADMIN_EMAIL|ADMIN_PASSWORD)=(.*)$') {
+    if ($_ -match '^(DB_PASSWORD|DB_URL|DB_USERNAME|JWT_PRIVATE_KEY|JWT_PUBLIC_KEY|ADMIN_BOOTSTRAP_ENABLED|ADMIN_EMAIL|ADMIN_PASSWORD|INTERNAL_SERVICE_TOKEN)=(.*)$') {
         Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
     }
 }
@@ -92,6 +93,26 @@ Get-Content -LiteralPath .env | ForEach-Object {
 
 The application automatically initializes the ADMIN,
 OWNER, EMPLOYEE and CUSTOMER roles.
+
+### Database migration
+
+Flyway creates the schema on a fresh database. Hibernate validates the schema
+on startup. For an existing HU 05 database, back up the schema and data and
+confirm that `DB_URL` points to the expected Users database. For its first
+startup with this version, set `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` in the
+application environment. Flyway will mark the existing schema as version 1
+and apply migrations 2 and 3. Remove the baseline setting after that startup.
+
+Migration 2 makes `users.birth_date` nullable and adds
+`users.enabled BOOLEAN NOT NULL DEFAULT TRUE`. MySQL assigns `true` to every
+existing row as part of the ALTER. Existing IDs, roles, birth dates and
+password hashes are retained. New OWNER accounts and the initial ADMIN are
+enabled. The employee workflow explicitly writes `enabled=false`.
+
+Migration 3 creates `employee_creation_operations`. The UUID is the primary
+key and `employee_id` is unique. The owner and employee IDs reference
+`users.id`. The table stores the restaurant ID alongside those identifiers.
+The existing unique email constraint continues to apply to all users.
 
 ### Initial administrator
 
@@ -114,6 +135,8 @@ and remove the bootstrap password from the deployment configuration.
 | `POST /auth/login` | Public | Public | Public |
 | `POST /users/owners` | 401 | Create a restaurant owner | 403 |
 | `GET /users/{id}/role` | 401 | Retrieve a user's role by ID | 403 |
+| `POST /internal/employees` | 401 | 403 | OWNER with the internal credential can create or replay |
+| `POST /internal/employees/{employeeId}/activate` | 401 | 403 | OWNER with the internal credential can activate |
 | Swagger UI and OpenAPI | Public | Public | Public |
 
 Role lookup is intended for communication between microservices and currently
@@ -144,6 +167,61 @@ Invalid login input returns HTTP 400. An unknown email and an incorrect password
 both return HTTP 401 with `{"message":"Invalid email or password"}`.
 Protected endpoints return HTTP 401 for a missing or invalid token and HTTP 403
 when a valid token belongs to a user without the ADMIN role.
+
+### Internal employee contract for Plazoleta
+
+Send JSON with `Content-Type: application/json` and all three headers on both
+requests.
+
+| Header | Value |
+|--------|-------|
+| `Authorization` | `Bearer <owner-jwt>` with role `OWNER` |
+| `X-Service-Token` | The configured `INTERNAL_SERVICE_TOKEN` |
+| `Idempotency-Key` | UUID in standard hyphenated form. Reuse it for retries and activation. |
+
+Plazoleta verifies restaurant ownership before calling these endpoints.
+Users binds the operation to the subject of the authenticated JWT.
+Sending `ownerId` in either request body returns HTTP 400.
+
+`POST /internal/employees` requires every field shown below. Both IDs must
+be positive. Resolve the current ID of the `EMPLOYEE` role instead of hardcoding
+the illustrative value. Employee accounts do not have a required birth date
+or minimum age.
+
+```json
+{
+  "restaurantId": 1,
+  "name": "Carlos",
+  "lastName": "Perez",
+  "documentNumber": "1092000000",
+  "phoneNumber": "+573000000000",
+  "email": "employee@example.com",
+  "roleId": 3,
+  "password": "<employee-password>"
+}
+```
+
+HTTP 201 means a new disabled account was created. HTTP 200 means the same
+operation already created the employee. Both responses contain only
+`{"employeeId":10}`. Matching retries must carry the same owner, restaurant
+and employee data. Users compares the password with BCrypt against the
+stored hash. The account and operation commit together. After a unique-key
+collision, Users rolls back the losing transaction before looking up the
+winning operation.
+
+After persisting the restaurant association, send
+`POST /internal/employees/10/activate` with the original headers and
+`{"restaurantId":1}`. The employee ID, owner, restaurant and operation UUID
+must all match. HTTP 204 has an empty body and also applies to a matching
+activation retry. Login returns the generic credentials error until activation.
+
+| HTTP status | Meaning |
+|-------------|---------|
+| 400 | Invalid or missing request data or UUID, an `ownerId` supplied in the body, or a `roleId` that does not identify EMPLOYEE |
+| 401 | Missing or invalid Bearer JWT |
+| 403 | Authenticated caller lacks OWNER or the internal credential is missing, invalid or unconfigured |
+| 404 | Activation has no operation for the supplied UUID |
+| 409 | The email belongs to an account from another operation, the creation UUID was reused with different data, or the activation identifiers do not match |
 
 ## Testing
 
