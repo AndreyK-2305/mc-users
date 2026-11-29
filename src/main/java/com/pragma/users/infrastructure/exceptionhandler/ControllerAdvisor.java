@@ -4,6 +4,7 @@ import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.EmployeeOperationConflictException;
 import com.pragma.users.domain.exception.EmployeeOperationNotFoundException;
 import com.pragma.users.domain.exception.InvalidEmployeeRoleException;
+import com.pragma.users.domain.exception.InvalidCustomerRoleException;
 import com.pragma.users.domain.exception.InvalidCredentialsException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
@@ -77,6 +78,13 @@ public class ControllerAdvisor {
     @ExceptionHandler(InvalidEmployeeRoleException.class)
     public ResponseEntity<Map<String, String>> handleInvalidEmployeeRoleException(
             InvalidEmployeeRoleException exception
+    ) {
+        return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidCustomerRoleException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCustomerRoleException(
+            InvalidCustomerRoleException exception
     ) {
         return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage()));
     }

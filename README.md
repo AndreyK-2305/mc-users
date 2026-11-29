@@ -133,6 +133,7 @@ and remove the bootstrap password from the deployment configuration.
 | Method and endpoint | Anonymous | ADMIN | OWNER, EMPLOYEE, CUSTOMER |
 |---------------------|-----------|-------|---------------------------|
 | `POST /auth/login` | Public | Public | Public |
+| `POST /users/customers` | Public | Public | Public |
 | `POST /users/owners` | 401 | Create a restaurant owner | 403 |
 | `GET /users/{id}/role` | 401 | Retrieve a user's role by ID | 403 |
 | `POST /internal/employees` | 401 | 403 | OWNER with the internal credential can create or replay |
@@ -167,6 +168,44 @@ Invalid login input returns HTTP 400. An unknown email and an incorrect password
 both return HTTP 401 with `{"message":"Invalid email or password"}`.
 Protected endpoints return HTTP 401 for a missing or invalid token and HTTP 403
 when a valid token belongs to a user without the ADMIN role.
+
+### Public customer registration
+
+Send JSON to `POST /users/customers` with `Content-Type: application/json`.
+Registration is public and needs no Bearer token or internal credential.
+
+```json
+{
+  "name": "Daniel",
+  "lastName": "Rodriguez",
+  "documentNumber": "1092000000",
+  "phoneNumber": "+573000000000",
+  "email": "customer@example.com",
+  "roleId": 4,
+  "password": "<customer-password>"
+}
+```
+
+All seven fields are required. Names, document number and email can contain at
+most 255 characters. The document number contains digits only. The phone
+number contains digits with an optional leading `+` and has a maximum length
+of 13 characters. The email must be valid and the password can contain at most
+72 UTF-8 bytes. Send `roleId` as a positive JSON integer that identifies the
+`CUSTOMER` role in this database. The example ID is illustrative.
+
+The server assigns the role, generates the account ID and enables the account.
+Birth date and age are outside the registration requirements. The server
+ignores `id`, `role`, `birthDate` and `enabled` supplied in the request.
+
+| HTTP status | Meaning |
+|-------------|---------|
+| 201 | Customer created. The response body is empty. |
+| 400 | Invalid or missing request data, or a role ID that does not identify CUSTOMER. |
+| 409 | The email is already registered. |
+
+After registration, submit the same `email` and `password` as JSON to
+`POST /auth/login`. A successful login returns a Bearer JWT with role
+`CUSTOMER`. The protected ADMIN and OWNER endpoints keep their role requirements.
 
 ### Internal employee contract for Plazoleta
 
@@ -243,6 +282,7 @@ tests generate their own RSA keys and bootstrap credentials.
 ## Current Implementation Status
 
 - Owner registration.
+- Public customer registration and login.
 - Mandatory field validation.
 - Minimum age validation.
 - Email uniqueness.

@@ -1,6 +1,7 @@
 package com.pragma.users.domain.usecase;
 
 import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.InvalidCustomerRoleException;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.spi.IUserPersistencePort;
@@ -12,15 +13,20 @@ import com.pragma.users.domain.exception.UserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 
@@ -146,5 +152,62 @@ public class UserUseCaseTest {
 
         // Assert
         assertEquals("User not found", exception.getMessage());
+    }
+
+    @Test
+    void shouldCreateEnabledCustomerWithResolvedRoleWithoutBirthDate() {
+        long roleId = 9827L;
+        Role role = new Role("CUSTOMER", "Restaurant customer");
+        role.setId(roleId);
+        user.setBirthDate(null);
+        user.setEnabled(false);
+        String rawPassword = user.getPassword();
+        String encodedPassword = UUID.randomUUID().toString();
+        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(role));
+        when(passwordEncodePort.encode(rawPassword)).thenReturn(encodedPassword);
+
+        userUseCase.createCustomer(user, roleId);
+
+        verify(rolePersistencePort).findRoleById(roleId);
+        verify(userPersistencePort).verifyUserByEmail(user.getEmail());
+        verify(userPersistencePort).saveUser(user);
+        assertEquals(role, user.getRole());
+        assertTrue(encodedPassword.equals(user.getPassword()));
+        assertTrue(user.isEnabled());
+        assertNull(user.getBirthDate());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER", "EMPLOYEE"})
+    void shouldRejectRoleOtherThanCustomer(String name) {
+        long roleId = 42L;
+        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(new Role(name, name)));
+
+        assertThrows(InvalidCustomerRoleException.class, () -> userUseCase.createCustomer(user, roleId));
+
+        verifyNoInteractions(userPersistencePort, passwordEncodePort);
+    }
+
+    @Test
+    void shouldRejectMissingCustomerRole() {
+        long roleId = 42L;
+        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.empty());
+
+        assertThrows(InvalidCustomerRoleException.class, () -> userUseCase.createCustomer(user, roleId));
+
+        verifyNoInteractions(userPersistencePort, passwordEncodePort);
+    }
+
+    @Test
+    void shouldRejectExistingEmailForCustomer() {
+        long roleId = 42L;
+        when(rolePersistencePort.findRoleById(roleId))
+                .thenReturn(Optional.of(new Role("CUSTOMER", "Restaurant customer")));
+        when(userPersistencePort.verifyUserByEmail(user.getEmail())).thenReturn(true);
+
+        assertThrows(EmailAlreadyExistsException.class, () -> userUseCase.createCustomer(user, roleId));
+
+        verify(userPersistencePort, never()).saveUser(any());
+        verifyNoInteractions(passwordEncodePort);
     }
 }
