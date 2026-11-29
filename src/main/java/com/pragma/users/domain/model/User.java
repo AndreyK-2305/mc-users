@@ -12,6 +12,7 @@ public class User {
     private String email;
     private String password;
     private Role role;
+    private boolean enabled = true;
 
     public User(    //Constructor for existing users
             String name,
@@ -34,7 +35,7 @@ public class User {
     }
 
     public boolean isAdult(){
-        return !this.birthDate.plusYears(18).isAfter(LocalDate.now());
+        return birthDate != null && !birthDate.plusYears(18).isAfter(LocalDate.now());
     }
 
     public Long getId() {
@@ -107,5 +108,13 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 }

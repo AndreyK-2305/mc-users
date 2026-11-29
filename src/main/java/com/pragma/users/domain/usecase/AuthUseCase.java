@@ -7,8 +7,6 @@ import com.pragma.users.domain.spi.IPasswordEncodePort;
 import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 
-import java.util.Optional;
-
 public class AuthUseCase implements IAuthServicePort {
     private final IUserPersistencePort userPersistencePort;
     private final IPasswordEncodePort passwordEncodePort;
@@ -32,7 +30,7 @@ public class AuthUseCase implements IAuthServicePort {
         User user = userPersistencePort.findByEmail(email)
                 .orElseThrow(InvalidCredentialsException::new);
 
-        if (!passwordEncodePort.matches(password, user.getPassword())) {
+        if (!passwordEncodePort.matches(password, user.getPassword()) || !user.isEnabled()) {
             throw new InvalidCredentialsException();
         }
 

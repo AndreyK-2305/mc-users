@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -50,6 +51,7 @@ class AuthUseCaseTest {
         when(passwordEncodePort.matches("1234", "hashedPassword"))
                 .thenReturn(true);
 
+        when(user.isEnabled()).thenReturn(true);
         when(user.getId()).thenReturn(1L);
         when(user.getRole()).thenReturn(role);
         when(role.getName()).thenReturn("OWNER");
@@ -62,6 +64,24 @@ class AuthUseCaseTest {
         assertEquals("generated-token", token);
 
         verify(tokenProviderPort).generateToken(1L, "OWNER");
+    }
+
+    @Test
+    void shouldRejectDisabledEmployeeEvenWithCorrectCredentials() {
+        String email = "employee@example.test";
+        String password = UUID.randomUUID().toString();
+        String encodedPassword = UUID.randomUUID().toString();
+        User employee = new User("Carlos", "Perez", "1234", "+571234", null,
+                email, encodedPassword, new Role("EMPLOYEE", "Restaurant employee"));
+        employee.setEnabled(false);
+        when(userPersistencePort.findByEmail(email)).thenReturn(Optional.of(employee));
+        when(passwordEncodePort.matches(password, encodedPassword)).thenReturn(true);
+
+        InvalidCredentialsException exception = assertThrows(InvalidCredentialsException.class,
+                () -> authUseCase.login(email, password));
+
+        assertEquals("Invalid email or password", exception.getMessage());
+        verifyNoInteractions(tokenProviderPort);
     }
 
     @Test
