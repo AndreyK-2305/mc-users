@@ -9,4 +9,8 @@ public interface IUserPersistencePort {
     boolean verifyUserByEmail(String email);
     Optional<String> findRoleNameByUserId(Long userId);
     Optional<User> findByEmail(String email);
+    Optional<String> findEnabledPhoneNumberByUserIdAndRoleName(
+            Long userId,
+            String roleName
+    );
 }

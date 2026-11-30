@@ -55,4 +55,16 @@ public class UserJpaAdapter implements IUserPersistencePort {
         return userRepository.findByEmail(email)
                 .map(userEntityMapper::toUser);
     }
+
+    @Override
+    public Optional<String> findEnabledPhoneNumberByUserIdAndRoleName(
+            Long userId,
+            String roleName
+    ) {
+        return userRepository
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        userId,
+                        roleName
+                );
+    }
 }

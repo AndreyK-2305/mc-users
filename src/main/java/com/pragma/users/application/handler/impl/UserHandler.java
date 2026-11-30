@@ -2,6 +2,7 @@ package com.pragma.users.application.handler.impl;
 
 import com.pragma.users.application.dto.request.OwnerRequestDto;
 import com.pragma.users.application.dto.request.CustomerRequestDto;
+import com.pragma.users.application.dto.response.CustomerContactResponseDto;
 import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 import com.pragma.users.application.mapper.IOwnerRequestMapper;
@@ -35,5 +36,17 @@ public class UserHandler implements IUserHandler {
     @Override
     public UserRoleResponseDto getUserRole(Long userId) {
         return new UserRoleResponseDto(userServicePort.getUserRole(userId));
+    }
+
+    @Override
+    public CustomerContactResponseDto getCustomerContact(Long customerId) {
+
+        String phoneNumber = userServicePort
+                .getCustomerPhoneNumber(customerId);
+
+        return new CustomerContactResponseDto(
+                customerId,
+                phoneNumber
+        );
     }
 }

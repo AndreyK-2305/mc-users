@@ -27,4 +27,16 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
     @Modifying
     @Query("UPDATE UserEntity account SET account.enabled = true WHERE account.id = :id AND account.enabled = false")
     void enableEmployee(@Param("id") long employeeId);
+
+    @Query("""
+        SELECT u.phoneNumber
+        FROM UserEntity u
+        WHERE u.id = :userId
+        AND u.role.name = :roleName
+        AND u.enabled = true
+        """)
+    Optional<String> findEnabledPhoneNumberByUserIdAndRoleName(
+            @Param("userId") Long userId,
+            @Param("roleName") String roleName
+    );
 }

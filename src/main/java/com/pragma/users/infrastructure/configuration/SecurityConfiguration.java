@@ -13,6 +13,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 
 @Configuration
@@ -26,6 +29,7 @@ import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 public class SecurityConfiguration {
 
     @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
@@ -99,5 +103,52 @@ public class SecurityConfiguration {
         );
 
         return converter;
+    }
+
+    @Bean
+    @Order(1)
+    public SecurityFilterChain customerContactSecurityFilterChain(
+            HttpSecurity http,
+            @Value("${internal.customer-contact-token:}")
+            String customerContactToken
+    ) throws Exception {
+
+        InternalCustomerContactAuthorization authorization =
+                new InternalCustomerContactAuthorization(
+                        customerContactToken
+                );
+
+        http
+                .securityMatcher("/internal/customers/*/contact")
+
+                .csrf(AbstractHttpConfigurer::disable)
+
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+
+                .requestCache(AbstractHttpConfigurer::disable)
+
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(
+                                new HttpStatusEntryPoint(
+                                        HttpStatus.UNAUTHORIZED
+                                )
+                        )
+                )
+
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/internal/customers/*/contact"
+                        )
+                        .access(authorization::authorize)
+
+                        .anyRequest().denyAll()
+                );
+
+        return http.build();
     }
 }

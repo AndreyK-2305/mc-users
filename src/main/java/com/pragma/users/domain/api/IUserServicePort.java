@@ -8,4 +8,6 @@ public interface IUserServicePort{
     void createCustomer(User user, Long roleId);
 
     String getUserRole(Long userId);
+
+    String getCustomerPhoneNumber(Long customerId);
 }

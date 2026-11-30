@@ -11,6 +11,7 @@ import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.UnderAgeUserException;
 import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.api.IUserServicePort;
+import com.pragma.users.domain.exception.InvalidCustomerIdException;
 
 public class UserUseCase implements IUserServicePort {
 
@@ -67,6 +68,21 @@ public class UserUseCase implements IUserServicePort {
     @Override
     public String getUserRole(Long userId) {
         return userPersistencePort.findRoleNameByUserId(userId)
+                .orElseThrow(UserNotFoundException::new);
+    }
+
+    @Override
+    public String getCustomerPhoneNumber(Long customerId) {
+
+        if (customerId == null || customerId <= 0) {
+            throw new InvalidCustomerIdException();
+        }
+
+        return userPersistencePort
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        customerId,
+                        CUSTOMER_ROLE
+                )
                 .orElseThrow(UserNotFoundException::new);
     }
 }
