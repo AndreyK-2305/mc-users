@@ -12,6 +12,7 @@ import com.pragma.users.domain.exception.UnderAgeUserException;
 import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.exception.InvalidCustomerIdException;
+import com.pragma.users.domain.exception.InvalidEmployeeIdException;
 
 public class UserUseCase implements IUserServicePort {
 
@@ -21,6 +22,7 @@ public class UserUseCase implements IUserServicePort {
 
     private static final String OWNER_ROLE = "OWNER";   //Constant to reference Owner Role may change
     private static final String CUSTOMER_ROLE = "CUSTOMER";
+    private static final String EMPLOYEE_ROLE = "EMPLOYEE";
 
     public UserUseCase(
             IUserPersistencePort userPersistencePort,
@@ -82,6 +84,39 @@ public class UserUseCase implements IUserServicePort {
                 .findEnabledPhoneNumberByUserIdAndRoleName(
                         customerId,
                         CUSTOMER_ROLE
+                )
+                .orElseThrow(UserNotFoundException::new);
+    }
+
+    @Override
+    public String getCustomerEmail(Long customerId) {
+
+        if (customerId == null || customerId <= 0) {
+            throw new InvalidCustomerIdException();
+        }
+
+        return findEmailByRole(customerId, CUSTOMER_ROLE);
+    }
+
+    @Override
+    public String getEmployeeEmail(Long employeeId) {
+
+        if (employeeId == null || employeeId <= 0) {
+            throw new InvalidEmployeeIdException();
+        }
+
+        return findEmailByRole(employeeId, EMPLOYEE_ROLE);
+    }
+
+    private String findEmailByRole(
+            Long userId,
+            String roleName
+    ) {
+
+        return userPersistencePort
+                .findEmailByUserIdAndRoleName(
+                        userId,
+                        roleName
                 )
                 .orElseThrow(UserNotFoundException::new);
     }

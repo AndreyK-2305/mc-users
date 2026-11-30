@@ -7,8 +7,10 @@ import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 import com.pragma.users.application.mapper.IOwnerRequestMapper;
 import com.pragma.users.application.mapper.ICustomerRequestMapper;
+import com.pragma.users.application.dto.response.UserEmailResponseDto;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.model.User;
+
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,24 @@ public class UserHandler implements IUserHandler {
         return new CustomerContactResponseDto(
                 customerId,
                 phoneNumber
+        );
+    }
+
+    @Override
+    public UserEmailResponseDto getCustomerEmail(Long customerId) {
+
+        return new UserEmailResponseDto(
+                customerId,
+                userServicePort.getCustomerEmail(customerId)
+        );
+    }
+
+    @Override
+    public UserEmailResponseDto getEmployeeEmail(Long employeeId) {
+
+        return new UserEmailResponseDto(
+                employeeId,
+                userServicePort.getEmployeeEmail(employeeId)
         );
     }
 }

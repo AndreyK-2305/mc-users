@@ -1,14 +1,6 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
-import com.pragma.users.domain.exception.EmailAlreadyExistsException;
-import com.pragma.users.domain.exception.EmployeeOperationConflictException;
-import com.pragma.users.domain.exception.EmployeeOperationNotFoundException;
-import com.pragma.users.domain.exception.InvalidEmployeeRoleException;
-import com.pragma.users.domain.exception.InvalidCustomerRoleException;
-import com.pragma.users.domain.exception.InvalidCredentialsException;
-import com.pragma.users.domain.exception.RoleNotFoundException;
-import com.pragma.users.domain.exception.UnderAgeUserException;
-import com.pragma.users.domain.exception.UserNotFoundException;
+import com.pragma.users.domain.exception.*;
 import com.pragma.users.infrastructure.exception.NoDataFoundException;
 
 import org.springframework.http.HttpStatus;
@@ -16,7 +8,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import com.pragma.users.domain.exception.InvalidCustomerIdException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -117,9 +108,12 @@ public class ControllerAdvisor {
                 ));
     }
 
-    @ExceptionHandler(InvalidCustomerIdException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidCustomerId(
-            InvalidCustomerIdException exception
+    @ExceptionHandler({
+            InvalidCustomerIdException.class,
+            InvalidEmployeeIdException.class
+    })
+    public ResponseEntity<Map<String, String>> handleInvalidUserId(
+            RuntimeException exception
     ) {
         return ResponseEntity.badRequest()
                 .body(Map.of(MESSAGE, exception.getMessage()));

@@ -67,4 +67,17 @@ public class UserJpaAdapter implements IUserPersistencePort {
                         roleName
                 );
     }
+
+    @Override
+    public Optional<String> findEmailByUserIdAndRoleName(
+            Long userId,
+            String roleName
+    ) {
+
+        return userRepository
+                .findEmailByUserIdAndRoleName(
+                        userId,
+                        roleName
+                );
+    }
 }

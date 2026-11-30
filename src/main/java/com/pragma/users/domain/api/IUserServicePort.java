@@ -10,4 +10,8 @@ public interface IUserServicePort{
     String getUserRole(Long userId);
 
     String getCustomerPhoneNumber(Long customerId);
+
+    String getCustomerEmail(Long customerId);
+
+    String getEmployeeEmail(Long employeeId);
 }
