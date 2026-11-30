@@ -286,4 +286,48 @@ class UserJpaAdapterTest {
 
         verifyNoInteractions(userEntityMapper);
     }
+
+    @Test
+    void shouldReturnEmailByUserIdAndRoleName() {
+
+        // Arrange
+        String email = "customer@example.com";
+
+        when(userRepository
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER"))
+                .thenReturn(Optional.of(email));
+
+        // Act
+        Optional<String> result = userJpaAdapter
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER");
+
+        // Assert
+        assertEquals(Optional.of(email), result);
+
+        verify(userRepository)
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER");
+
+        verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenUserEmailIsNotFound() {
+
+        // Arrange
+        when(userRepository
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE"))
+                .thenReturn(Optional.empty());
+
+        // Act
+        Optional<String> result = userJpaAdapter
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE");
+
+        // Assert
+        assertTrue(result.isEmpty());
+
+        verify(userRepository)
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE");
+
+        verifyNoInteractions(userEntityMapper);
+    }
 }

@@ -1,15 +1,11 @@
 package com.pragma.users.domain.usecase;
 
-import com.pragma.users.domain.exception.RoleNotFoundException;
-import com.pragma.users.domain.exception.InvalidCustomerRoleException;
+import com.pragma.users.domain.exception.*;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.spi.IPasswordEncodePort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
-import com.pragma.users.domain.exception.EmailAlreadyExistsException;
-import com.pragma.users.domain.exception.UnderAgeUserException;
-import com.pragma.users.domain.exception.UserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,7 +14,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import com.pragma.users.domain.exception.InvalidCustomerIdException;
 import org.junit.jupiter.params.provider.NullSource;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -284,5 +279,114 @@ public class UserUseCaseTest {
                 .findEnabledPhoneNumberByUserIdAndRoleName(
                         7L, "CUSTOMER"
                 );
+    }
+    @Test
+    void shouldReturnCustomerEmail() {
+
+        // Arrange
+        String email = "customer@example.com";
+
+        when(userPersistencePort
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER"))
+                .thenReturn(Optional.of(email));
+
+        // Act
+        String result = userUseCase.getCustomerEmail(7L);
+
+        // Assert
+        assertEquals(email, result);
+
+        verify(userPersistencePort)
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER");
+
+        verifyNoInteractions(passwordEncodePort, rolePersistencePort);
+    }
+
+    @Test
+    void shouldReturnEmployeeEmail() {
+
+        // Arrange
+        String email = "employee@example.com";
+
+        when(userPersistencePort
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE"))
+                .thenReturn(Optional.of(email));
+
+        // Act
+        String result = userUseCase.getEmployeeEmail(8L);
+
+        // Assert
+        assertEquals(email, result);
+
+        verify(userPersistencePort)
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE");
+
+        verifyNoInteractions(passwordEncodePort, rolePersistencePort);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, -1})
+    void shouldRejectInvalidCustomerIdForEmailLookup(Long customerId) {
+
+        assertThrows(
+                InvalidCustomerIdException.class,
+                () -> userUseCase.getCustomerEmail(customerId)
+        );
+
+        verifyNoInteractions(
+                userPersistencePort,
+                passwordEncodePort,
+                rolePersistencePort
+        );
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, -1})
+    void shouldRejectInvalidEmployeeIdForEmailLookup(Long employeeId) {
+
+        assertThrows(
+                InvalidEmployeeIdException.class,
+                () -> userUseCase.getEmployeeEmail(employeeId)
+        );
+
+        verifyNoInteractions(
+                userPersistencePort,
+                passwordEncodePort,
+                rolePersistencePort
+        );
+    }
+
+    @Test
+    void shouldThrowWhenCustomerEmailIsNotFound() {
+
+        when(userPersistencePort
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userUseCase.getCustomerEmail(7L)
+        );
+
+        verify(userPersistencePort)
+                .findEmailByUserIdAndRoleName(7L, "CUSTOMER");
+    }
+
+    @Test
+    void shouldThrowWhenEmployeeEmailIsNotFound() {
+
+        when(userPersistencePort
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userUseCase.getEmployeeEmail(8L)
+        );
+
+        verify(userPersistencePort)
+                .findEmailByUserIdAndRoleName(8L, "EMPLOYEE");
     }
 }
