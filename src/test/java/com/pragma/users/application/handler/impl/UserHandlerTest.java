@@ -8,6 +8,8 @@ import com.pragma.users.application.mapper.IOwnerRequestMapper;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.exception.UnderAgeUserException;
 import com.pragma.users.domain.model.User;
+import com.pragma.users.application.dto.response.CustomerContactResponseDto;
+import com.pragma.users.domain.exception.UserNotFoundException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -124,5 +126,50 @@ class UserHandlerTest {
 
         verify(userServicePort).createCustomer(user, 981L);
         verifyNoInteractions(ownerRequestMapper);
+    }
+
+    @Test
+    void shouldReturnCustomerContactResponse() {
+
+        // Arrange
+        when(userServicePort.getCustomerPhoneNumber(7L))
+                .thenReturn("+573001234567");
+
+        // Act
+        CustomerContactResponseDto response =
+                userHandler.getCustomerContact(7L);
+
+        // Assert
+        assertEquals(7L, response.customerId());
+
+        assertEquals(
+                "+573001234567",
+                response.phoneNumber()
+        );
+
+        verify(userServicePort)
+                .getCustomerPhoneNumber(7L);
+
+        verifyNoInteractions(
+                ownerRequestMapper,
+                customerRequestMapper
+        );
+    }
+
+    @Test
+    void shouldPropagateCustomerNotFoundException() {
+
+        // Arrange
+        when(userServicePort.getCustomerPhoneNumber(7L))
+                .thenThrow(new UserNotFoundException());
+
+        // Act & Assert
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userHandler.getCustomerContact(7L)
+        );
+
+        verify(userServicePort)
+                .getCustomerPhoneNumber(7L);
     }
 }
