@@ -62,6 +62,11 @@ class UsersApplicationTests {
     private static final String ADMIN_EMAIL = "integration-admin@example.test";
     private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
     private static final String INTERNAL_SERVICE_TOKEN = UUID.randomUUID().toString();
+    private static final String CUSTOMER_CONTACT_ENDPOINT =
+            "/internal/customers/{customerId}/contact";
+
+    private static final String CUSTOMER_CONTACT_TOKEN =
+            UUID.randomUUID().toString();
 
     @Container
     @ServiceConnection
@@ -86,6 +91,10 @@ class UsersApplicationTests {
         registry.add("bootstrap.admin.email", () -> ADMIN_EMAIL);
         registry.add("bootstrap.admin.password", () -> ADMIN_PASSWORD);
         registry.add("internal.service-token", () -> INTERNAL_SERVICE_TOKEN);
+        registry.add(
+                "internal.customer-contact-token",
+                () -> CUSTOMER_CONTACT_TOKEN
+        );
     }
 
     @Autowired
@@ -544,5 +553,373 @@ class UsersApplicationTests {
 
     private static String bearer(String token) {
         return "Bearer " + token;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "3001234567",
+            "+573001234567"
+    })
+    void shouldRetrievePersistedCustomerContact(
+            String phoneNumber
+    ) throws Exception {
+
+        // Arrange
+        ObjectNode request = customerRequest()
+                .put("phoneNumber", phoneNumber);
+
+        String email = request.path("email").asText();
+
+        mockMvc.perform(registerCustomer(request))
+                .andExpect(status().isCreated());
+
+        Long customerId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?",
+                Long.class,
+                email
+        );
+
+        assertNotNull(customerId);
+
+        Map<String, Object> originalCustomer =
+                jdbcTemplate.queryForMap(
+                        "SELECT * FROM users WHERE id = ?",
+                        customerId
+                );
+
+        // Act & Assert
+        mockMvc.perform(
+                        get(CUSTOMER_CONTACT_ENDPOINT, customerId)
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value(customerId))
+                .andExpect(jsonPath("$.phoneNumber").value(phoneNumber))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(header().string(
+                        HttpHeaders.CACHE_CONTROL,
+                        "no-store"
+                ));
+
+        Map<String, Object> storedCustomer =
+                jdbcTemplate.queryForMap(
+                        "SELECT * FROM users WHERE id = ?",
+                        customerId
+                );
+
+        assertEquals(originalCustomer, storedCustomer);
+    }
+
+    @Test
+    void shouldNotReturnContactForDisabledCustomer()
+            throws Exception {
+
+        // Arrange
+        ObjectNode request = customerRequest();
+
+        mockMvc.perform(registerCustomer(request))
+                .andExpect(status().isCreated());
+
+        Long customerId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?",
+                Long.class,
+                request.path("email").asText()
+        );
+
+        assertNotNull(customerId);
+
+        jdbcTemplate.update(
+                "UPDATE users SET enabled = false WHERE id = ?",
+                customerId
+        );
+
+        // Act & Assert
+        mockMvc.perform(
+                        get(CUSTOMER_CONTACT_ENDPOINT, customerId)
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(
+                        "User not found"
+                ))
+                .andExpect(jsonPath("$.phoneNumber").doesNotExist());
+    }
+
+    private Long createContactTestUser(
+            String role,
+            String email
+    ) {
+
+        int inserted = jdbcTemplate.update("""
+            INSERT INTO users (
+                name,
+                last_name,
+                document_number,
+                phone_number,
+                birth_date,
+                email,
+                password,
+                role_id,
+                enabled
+            )
+            VALUES (
+                'Test',
+                'User',
+                '1092000001',
+                '+573001234567',
+                '2000-01-01',
+                ?, ?, ?, true
+            )
+            """,
+                email,
+                passwordEncoder.encode(PASSWORD),
+                roleId(role)
+        );
+
+        assertEquals(1, inserted);
+
+        Long userId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?",
+                Long.class,
+                email
+        );
+
+        assertNotNull(userId);
+
+        return userId;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ADMIN",
+            "OWNER",
+            "EMPLOYEE"
+    })
+    void shouldNotReturnContactForNonCustomerRole(
+            String role
+    ) throws Exception {
+
+        // Arrange
+        Long userId;
+
+        if ("ADMIN".equals(role)) {
+
+            userId = jdbcTemplate.queryForObject(
+                    "SELECT id FROM users WHERE email = ?",
+                    Long.class,
+                    ADMIN_EMAIL
+            );
+
+        } else {
+
+            userId = createContactTestUser(
+                    role,
+                    UUID.randomUUID() + "@example.test"
+            );
+        }
+
+        assertNotNull(userId);
+
+        // Act & Assert
+        mockMvc.perform(
+                        get(CUSTOMER_CONTACT_ENDPOINT, userId)
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(
+                        "User not found"
+                ))
+                .andExpect(jsonPath("$.phoneNumber").doesNotExist());
+    }
+
+    @Test
+    void shouldReturnNotFoundForMissingCustomer()
+            throws Exception {
+
+        mockMvc.perform(
+                        get(CUSTOMER_CONTACT_ENDPOINT, Long.MAX_VALUE)
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                )
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(
+                        "User not found"
+                ));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ADMIN",
+            "OWNER",
+            "EMPLOYEE",
+            "CUSTOMER"
+    })
+    void shouldRejectValidJwtWithoutContactToken(
+            String role
+    ) throws Exception {
+
+        // Arrange
+        String token;
+
+        if ("ADMIN".equals(role)) {
+
+            token = loginAs(
+                    ADMIN_EMAIL,
+                    ADMIN_PASSWORD
+            );
+
+        } else {
+
+            String email =
+                    UUID.randomUUID() + "@example.test";
+
+            createContactTestUser(role, email);
+
+            token = loginAs(email, PASSWORD);
+        }
+
+        assertEquals(
+                role,
+                jwtDecoder.decode(token).getClaimAsString("role")
+        );
+
+        // Act & Assert
+        mockMvc.perform(
+                        get(CUSTOMER_CONTACT_ENDPOINT, 1L)
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        bearer(token)
+                                )
+                )
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldNotAllowContactTokenForEmployeeOperations()
+            throws Exception {
+
+        // Arrange
+        String email =
+                UUID.randomUUID() + "@example.test";
+
+        createContactTestUser("OWNER", email);
+
+        String token = loginAs(email, PASSWORD);
+
+        // Act & Assert
+        mockMvc.perform(
+                        post("/internal/employees")
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        bearer(token)
+                                )
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                                .header(
+                                        "Idempotency-Key",
+                                        UUID.randomUUID().toString()
+                                )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}")
+                )
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(
+                        post("/internal/employees/1/activate")
+                                .header(
+                                        HttpHeaders.AUTHORIZATION,
+                                        bearer(token)
+                                )
+                                .header(
+                                        "X-Service-Token",
+                                        CUSTOMER_CONTACT_TOKEN
+                                )
+                                .header(
+                                        "Idempotency-Key",
+                                        UUID.randomUUID().toString()
+                                )
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"restaurantId\":1}")
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldDocumentCustomerContactSecurity()
+            throws Exception {
+
+        String operation =
+                "$.paths['/internal/customers/{customerId}/contact'].get";
+
+        String securityScheme =
+                "$.components.securitySchemes.customerContactToken";
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+
+                .andExpect(jsonPath(
+                        securityScheme + ".type"
+                ).value("apiKey"))
+
+                .andExpect(jsonPath(
+                        securityScheme + ".in"
+                ).value("header"))
+
+                .andExpect(jsonPath(
+                        securityScheme + ".name"
+                ).value("X-Service-Token"))
+
+                .andExpect(jsonPath(
+                        operation + ".security[0].customerContactToken"
+                ).isArray())
+
+                .andExpect(jsonPath(
+                        operation + ".security.length()"
+                ).value(1))
+
+                .andExpect(jsonPath(
+                        operation + ".security[0].bearerAuth"
+                ).doesNotExist())
+
+                .andExpect(jsonPath(
+                        operation + ".parameters[0].name"
+                ).value("customerId"))
+
+                .andExpect(jsonPath(
+                        operation + ".parameters[0].in"
+                ).value("path"))
+
+                .andExpect(jsonPath(
+                        operation + ".parameters[0].required"
+                ).value(true))
+
+                .andExpect(jsonPath(
+                        operation + ".responses['200']"
+                ).exists())
+
+                .andExpect(jsonPath(
+                        operation + ".responses['400']"
+                ).exists())
+
+                .andExpect(jsonPath(
+                        operation + ".responses['401']"
+                ).exists())
+
+                .andExpect(jsonPath(
+                        operation + ".responses['404']"
+                ).exists());
     }
 }

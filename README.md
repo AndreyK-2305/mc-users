@@ -293,3 +293,35 @@ tests generate their own RSA keys and bootstrap credentials.
 Access tokens are issued for 30 minutes. Refresh tokens and immediate token
 revocation are unavailable. An issued token can remain valid until expiration
 even after the user's role or password changes.
+
+## Internal customer contact lookup
+
+`GET /internal/customers/{customerId}/contact`
+
+This endpoint allows trusted internal services to retrieve the registered phone number of an enabled customer.
+
+Authentication requires the `X-Service-Token` header, configured through the `INTERNAL_CUSTOMER_CONTACT_TOKEN` environment variable. This credential is independent of the employee-management service token. A user JWT is neither required nor sufficient for access.
+
+Response example:
+
+```json
+{
+    "customerId": 7,
+    "phoneNumber": "+573001234567"
+}
+```
+
+| Status | Description |
+| --- | --- |
+| 200 | Customer contact retrieved successfully. |
+| 400 | Invalid customer identifier. |
+| 401 | Missing or invalid service credential. |
+| 404 | Customer does not exist, is disabled, or has a different role. |
+
+The phone number is returned exactly as registered. International phone number normalization is delegated to the Messaging microservice.
+
+The endpoint uses a dedicated stateless security filter chain and returns `Cache-Control: no-store`. Only the required contact information is retrieved from the database.
+
+The existing JWT authentication and employee-management authorization remain unchanged.
+
+The service credential must be configured through environment variables and must never be committed to source control.

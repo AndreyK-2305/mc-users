@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.pragma.users.domain.exception.InvalidCustomerIdException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -114,5 +115,13 @@ public class ControllerAdvisor {
                         MESSAGE, "Validation failed",
                         "errors", errors
                 ));
+    }
+
+    @ExceptionHandler(InvalidCustomerIdException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCustomerId(
+            InvalidCustomerIdException exception
+    ) {
+        return ResponseEntity.badRequest()
+                .body(Map.of(MESSAGE, exception.getMessage()));
     }
 }

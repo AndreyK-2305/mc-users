@@ -18,6 +18,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.pragma.users.domain.exception.InvalidCustomerIdException;
+import org.junit.jupiter.params.provider.NullSource;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -209,5 +211,78 @@ public class UserUseCaseTest {
 
         verify(userPersistencePort, never()).saveUser(any());
         verifyNoInteractions(passwordEncodePort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "3001234567",
+            "+573001234567"
+    })
+    void shouldReturnCustomerPhoneNumber(String phoneNumber) {
+
+        // Arrange
+        when(userPersistencePort
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                ))
+                .thenReturn(Optional.of(phoneNumber));
+
+        // Act
+        String result = userUseCase.getCustomerPhoneNumber(7L);
+
+        // Assert
+        assertEquals(phoneNumber, result);
+
+        verify(userPersistencePort)
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
+
+        verifyNoMoreInteractions(userPersistencePort);
+
+        verifyNoInteractions(
+                passwordEncodePort,
+                rolePersistencePort
+        );
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0, -1})
+    void shouldRejectInvalidCustomerId(Long customerId) {
+
+        // Act & Assert
+        assertThrows(
+                InvalidCustomerIdException.class,
+                () -> userUseCase.getCustomerPhoneNumber(customerId)
+        );
+
+        verifyNoInteractions(
+                userPersistencePort,
+                passwordEncodePort,
+                rolePersistencePort
+        );
+    }
+
+    @Test
+    void shouldThrowWhenEnabledCustomerDoesNotExist() {
+
+        // Arrange
+        when(userPersistencePort
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                ))
+                .thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userUseCase.getCustomerPhoneNumber(7L)
+        );
+
+        verify(userPersistencePort)
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
     }
 }

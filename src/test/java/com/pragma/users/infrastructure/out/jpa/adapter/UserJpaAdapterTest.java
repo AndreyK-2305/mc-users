@@ -230,4 +230,60 @@ class UserJpaAdapterTest {
         verify(userRepository).findByEmail(user.getEmail());
         verifyNoInteractions(userEntityMapper);
     }
+
+    @Test
+    void shouldFindEnabledCustomerPhoneNumber() {
+
+        // Arrange
+        String phoneNumber = "+573001234567";
+
+        when(userRepository
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                ))
+                .thenReturn(Optional.of(phoneNumber));
+
+        // Act
+        Optional<String> result = userJpaAdapter
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
+
+        // Assert
+        assertEquals(Optional.of(phoneNumber), result);
+
+        verify(userRepository)
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
+
+        verifyNoInteractions(userEntityMapper);
+    }
+
+    @Test
+    void shouldReturnEmptyWhenCustomerPhoneNumberIsNotFound() {
+
+        // Arrange
+        when(userRepository
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                ))
+                .thenReturn(Optional.empty());
+
+        // Act
+        Optional<String> result = userJpaAdapter
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
+
+        // Assert
+        assertTrue(result.isEmpty());
+
+        verify(userRepository)
+                .findEnabledPhoneNumberByUserIdAndRoleName(
+                        7L, "CUSTOMER"
+                );
+
+        verifyNoInteractions(userEntityMapper);
+    }
 }
