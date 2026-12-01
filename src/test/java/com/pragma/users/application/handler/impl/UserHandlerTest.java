@@ -1,6 +1,7 @@
 package com.pragma.users.application.handler.impl;
 
 import com.pragma.users.application.dto.request.CustomerRequestDto;
+import com.pragma.users.application.dto.response.UserEmailResponseDto;
 import com.pragma.users.application.mapper.ICustomerRequestMapper;
 import com.pragma.users.application.dto.request.OwnerRequestDto;
 import com.pragma.users.application.dto.response.UserRoleResponseDto;
@@ -171,5 +172,59 @@ class UserHandlerTest {
 
         verify(userServicePort)
                 .getCustomerPhoneNumber(7L);
+    }
+
+    @Test
+    void shouldReturnCustomerEmailResponse() {
+
+        // Arrange
+        String email = "customer@example.com";
+
+        when(userServicePort.getCustomerEmail(7L))
+                .thenReturn(email);
+
+        // Act
+        UserEmailResponseDto response =
+                userHandler.getCustomerEmail(7L);
+
+        // Assert
+        assertEquals(
+                new UserEmailResponseDto(7L, email),
+                response
+        );
+
+        verify(userServicePort).getCustomerEmail(7L);
+
+        verifyNoInteractions(
+                ownerRequestMapper,
+                customerRequestMapper
+        );
+    }
+
+    @Test
+    void shouldReturnEmployeeEmailResponse() {
+
+        // Arrange
+        String email = "employee@example.com";
+
+        when(userServicePort.getEmployeeEmail(8L))
+                .thenReturn(email);
+
+        // Act
+        UserEmailResponseDto response =
+                userHandler.getEmployeeEmail(8L);
+
+        // Assert
+        assertEquals(
+                new UserEmailResponseDto(8L, email),
+                response
+        );
+
+        verify(userServicePort).getEmployeeEmail(8L);
+
+        verifyNoInteractions(
+                ownerRequestMapper,
+                customerRequestMapper
+        );
     }
 }

@@ -29,7 +29,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 public class SecurityConfiguration {
 
     @Bean
-    @Order(2)
+    @Order(3)
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
@@ -143,6 +143,58 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/internal/customers/*/contact"
+                        )
+                        .access(authorization::authorize)
+
+                        .anyRequest().denyAll()
+                );
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
+    public SecurityFilterChain userEmailSecurityFilterChain(
+            HttpSecurity http,
+            @Value("${internal.user-email-token:}")
+            String userEmailToken
+    ) throws Exception {
+
+        InternalCustomerContactAuthorization authorization =
+                new InternalCustomerContactAuthorization(
+                        userEmailToken
+                );
+
+        String[] emailPaths = {
+                "/internal/customers/*/email",
+                "/internal/employees/*/email"
+        };
+
+        http
+                .securityMatcher(emailPaths)
+
+                .csrf(AbstractHttpConfigurer::disable)
+
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+
+                .requestCache(AbstractHttpConfigurer::disable)
+
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(
+                                new HttpStatusEntryPoint(
+                                        HttpStatus.UNAUTHORIZED
+                                )
+                        )
+                )
+
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                emailPaths
                         )
                         .access(authorization::authorize)
 

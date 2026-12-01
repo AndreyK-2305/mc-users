@@ -39,4 +39,15 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
             @Param("userId") Long userId,
             @Param("roleName") String roleName
     );
+
+    @Query("""
+        SELECT u.email
+        FROM UserEntity u
+        WHERE u.id = :userId
+        AND u.role.name = :roleName
+        """)
+    Optional<String> findEmailByUserIdAndRoleName(
+            @Param("userId") Long userId,
+            @Param("roleName") String roleName
+    );
 }

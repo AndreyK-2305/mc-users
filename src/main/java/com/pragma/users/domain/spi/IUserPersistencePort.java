@@ -13,4 +13,8 @@ public interface IUserPersistencePort {
             Long userId,
             String roleName
     );
+    Optional<String> findEmailByUserIdAndRoleName(
+            Long userId,
+            String roleName
+    );
 }

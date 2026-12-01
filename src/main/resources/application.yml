@@ -21,6 +21,7 @@ security:
 internal:
   service-token: ${INTERNAL_SERVICE_TOKEN:}
   customer-contact-token: ${INTERNAL_CUSTOMER_CONTACT_TOKEN:}
+  user-email-token: ${INTERNAL_USER_EMAIL_TOKEN:}
 
 bootstrap:
   admin:
