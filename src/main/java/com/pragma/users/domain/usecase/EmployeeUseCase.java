@@ -1,6 +1,7 @@
 package com.pragma.users.domain.usecase;
 
 import com.pragma.users.domain.api.IEmployeeServicePort;
+import com.pragma.users.domain.constants.UserConstants;
 import com.pragma.users.domain.exception.EmailAlreadyExistsException;
 import com.pragma.users.domain.exception.EmployeeOperationConflictException;
 import com.pragma.users.domain.exception.EmployeeOperationNotFoundException;
@@ -19,8 +20,6 @@ import java.util.OptionalLong;
 import java.util.UUID;
 
 public class EmployeeUseCase implements IEmployeeServicePort {
-
-    private static final String EMPLOYEE_ROLE = "EMPLOYEE";
 
     private final IEmployeePersistencePort employeePersistencePort;
     private final IUserPersistencePort userPersistencePort;
@@ -44,7 +43,7 @@ public class EmployeeUseCase implements IEmployeeServicePort {
 
         User candidate = request.employee();
         Role role = rolePersistencePort.findRoleById(roleId)
-                .filter(found -> EMPLOYEE_ROLE.equals(found.getName()))
+                .filter(found -> UserConstants.EMPLOYEE_ROLE.equals(found.getName()))
                 .orElseThrow(InvalidEmployeeRoleException::new);
 
         if (userPersistencePort.verifyUserByEmail(candidate.getEmail())) {

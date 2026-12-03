@@ -1,7 +1,9 @@
 package com.pragma.users.domain.exception;
 
+import com.pragma.users.domain.constants.DomainErrorMessages;
+
 public class UnderAgeUserException extends RuntimeException {
     public UnderAgeUserException() {
-        super("You do not meet the age requirement.");
+        super(DomainErrorMessages.UNDER_AGE_USER);
     }
 }

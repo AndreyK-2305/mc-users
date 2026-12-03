@@ -1,5 +1,7 @@
 package com.pragma.users.domain.model;
 
+import com.pragma.users.domain.constants.UserConstants;
+
 import java.time.LocalDate;
 
 public class User {
@@ -35,7 +37,7 @@ public class User {
     }
 
     public boolean isAdult(){
-        return birthDate != null && !birthDate.plusYears(18).isAfter(LocalDate.now());
+        return birthDate != null && !birthDate.plusYears(UserConstants.MINIMUM_ADULT_AGE).isAfter(LocalDate.now());
     }
 
     public Long getId() {

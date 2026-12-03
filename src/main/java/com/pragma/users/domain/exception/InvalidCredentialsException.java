@@ -1,7 +1,9 @@
 package com.pragma.users.domain.exception;
 
+import com.pragma.users.domain.constants.DomainErrorMessages;
+
 public class InvalidCredentialsException extends DomainException {
     public InvalidCredentialsException() {
-        super("Invalid email or password");
+        super(DomainErrorMessages.INVALID_CREDENTIALS);
     }
 }

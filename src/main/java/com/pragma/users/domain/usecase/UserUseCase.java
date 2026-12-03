@@ -1,5 +1,6 @@
 package com.pragma.users.domain.usecase;
 
+import com.pragma.users.domain.constants.UserConstants;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.InvalidCustomerRoleException;
 import com.pragma.users.domain.model.Role;
@@ -20,10 +21,6 @@ public class UserUseCase implements IUserServicePort {
     private final IRolePersistencePort rolePersistencePort;
     private final  IPasswordEncodePort passwordEncodePort;
 
-    private static final String OWNER_ROLE = "OWNER";   //Constant to reference Owner Role may change
-    private static final String CUSTOMER_ROLE = "CUSTOMER";
-    private static final String EMPLOYEE_ROLE = "EMPLOYEE";
-
     public UserUseCase(
             IUserPersistencePort userPersistencePort,
             IPasswordEncodePort passwordEncodePort,
@@ -43,7 +40,7 @@ public class UserUseCase implements IUserServicePort {
             throw new EmailAlreadyExistsException();
         }
 
-        Role role = rolePersistencePort.findRoleByName(OWNER_ROLE)
+        Role role = rolePersistencePort.findRoleByName(UserConstants.OWNER_ROLE)
                 .orElseThrow(RoleNotFoundException::new);
 
         user.setRole(role);
@@ -54,7 +51,7 @@ public class UserUseCase implements IUserServicePort {
     @Override
     public void createCustomer(User user, Long roleId) {
         Role role = rolePersistencePort.findRoleById(roleId)
-                .filter(found -> CUSTOMER_ROLE.equals(found.getName()))
+                .filter(found -> UserConstants.CUSTOMER_ROLE.equals(found.getName()))
                 .orElseThrow(InvalidCustomerRoleException::new);
 
         if (userPersistencePort.verifyUserByEmail(user.getEmail())) {
@@ -76,14 +73,14 @@ public class UserUseCase implements IUserServicePort {
     @Override
     public String getCustomerPhoneNumber(Long customerId) {
 
-        if (customerId == null || customerId <= 0) {
+        if (customerId == null || customerId < UserConstants.MINIMUM_USER_ID) {
             throw new InvalidCustomerIdException();
         }
 
         return userPersistencePort
                 .findEnabledPhoneNumberByUserIdAndRoleName(
                         customerId,
-                        CUSTOMER_ROLE
+                        UserConstants.CUSTOMER_ROLE
                 )
                 .orElseThrow(UserNotFoundException::new);
     }
@@ -91,21 +88,21 @@ public class UserUseCase implements IUserServicePort {
     @Override
     public String getCustomerEmail(Long customerId) {
 
-        if (customerId == null || customerId <= 0) {
+        if (customerId == null || customerId < UserConstants.MINIMUM_USER_ID) {
             throw new InvalidCustomerIdException();
         }
 
-        return findEmailByRole(customerId, CUSTOMER_ROLE);
+        return findEmailByRole(customerId, UserConstants.CUSTOMER_ROLE);
     }
 
     @Override
     public String getEmployeeEmail(Long employeeId) {
 
-        if (employeeId == null || employeeId <= 0) {
+        if (employeeId == null || employeeId < UserConstants.MINIMUM_USER_ID) {
             throw new InvalidEmployeeIdException();
         }
 
-        return findEmailByRole(employeeId, EMPLOYEE_ROLE);
+        return findEmailByRole(employeeId, UserConstants.EMPLOYEE_ROLE);
     }
 
     private String findEmailByRole(
