@@ -1,5 +1,6 @@
 package com.pragma.users.application.validation;
 
+import com.pragma.users.application.constants.ApplicationErrorMessages;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
@@ -11,7 +12,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface BcryptPasswordLength {
 
-    String message() default "Password must not exceed 72 UTF-8 bytes";
+    String message() default ApplicationErrorMessages.PASSWORD_TOO_LONG;
 
     Class<?>[] groups() default {};
 

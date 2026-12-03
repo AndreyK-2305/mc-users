@@ -1,5 +1,6 @@
 package com.pragma.users.application.handler.impl;
 
+import com.pragma.users.application.constants.AuthConstants;
 import com.pragma.users.application.dto.request.LoginRequestDto;
 import com.pragma.users.application.dto.response.LoginResponseDto;
 import com.pragma.users.application.handler.IAuthHandler;
@@ -22,6 +23,6 @@ public class AuthHandler implements IAuthHandler {
                 request.getPassword()
         );
 
-        return new LoginResponseDto(token, "Bearer");
+        return new LoginResponseDto(token, AuthConstants.BEARER_TOKEN_TYPE);
     }
 }

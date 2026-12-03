@@ -1,6 +1,9 @@
 package com.pragma.users.application.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
+import com.pragma.users.application.constants.ApplicationErrorMessages;
+import com.pragma.users.application.constants.UserFieldNames;
+import com.pragma.users.application.constants.ValidationConstants;
 import com.pragma.users.application.validation.BcryptPasswordLength;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -19,19 +22,23 @@ public class EmployeeRequestDto {
     @NotNull @Positive
     private Long restaurantId;
 
-    @NotBlank @Size(max = 255)
+    @NotBlank @Size(max = ValidationConstants.MAX_TEXT_LENGTH)
     private String name;
 
-    @NotBlank @Size(max = 255)
+    @NotBlank @Size(max = ValidationConstants.MAX_TEXT_LENGTH)
     private String lastName;
 
-    @NotBlank @Size(max = 255) @Pattern(regexp = "^\\d+$")
+    @NotBlank
+    @Size(max = ValidationConstants.MAX_TEXT_LENGTH)
+    @Pattern(regexp = ValidationConstants.DOCUMENT_NUMBER_PATTERN)
     private String documentNumber;
 
-    @NotBlank @Size(max = 13) @Pattern(regexp = "^\\+?\\d+$")
+    @NotBlank
+    @Size(max = ValidationConstants.MAX_PHONE_NUMBER_LENGTH)
+    @Pattern(regexp = ValidationConstants.PHONE_NUMBER_PATTERN)
     private String phoneNumber;
 
-    @NotBlank @Email @Size(max = 255)
+    @NotBlank @Email @Size(max = ValidationConstants.MAX_TEXT_LENGTH)
     private String email;
 
     @NotNull @Positive
@@ -40,9 +47,9 @@ public class EmployeeRequestDto {
     @NotBlank @BcryptPasswordLength
     private String password;
 
-    @JsonSetter("ownerId")
+    @JsonSetter(UserFieldNames.OWNER_ID)
     @Schema(hidden = true)
     public void rejectOwnerId(Object ignored) {
-        throw new IllegalArgumentException("ownerId must come from the authenticated token");
+        throw new IllegalArgumentException(ApplicationErrorMessages.OWNER_ID_MUST_COME_FROM_TOKEN);
     }
 }

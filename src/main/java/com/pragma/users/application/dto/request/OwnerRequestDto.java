@@ -1,5 +1,7 @@
 package com.pragma.users.application.dto.request;
 
+import com.pragma.users.application.constants.ApplicationErrorMessages;
+import com.pragma.users.application.constants.ValidationConstants;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Email;
@@ -20,35 +22,35 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class OwnerRequestDto {
 
-    @NotBlank(message = "Name is required")
+    @NotBlank(message = ApplicationErrorMessages.NAME_REQUIRED)
     private String name;
 
-    @NotBlank(message = "Last name is required")
+    @NotBlank(message = ApplicationErrorMessages.LAST_NAME_REQUIRED)
     private String lastName;
 
-    @NotBlank(message = "Document number is required")
+    @NotBlank(message = ApplicationErrorMessages.DOCUMENT_NUMBER_REQUIRED)
     @Pattern(
-            regexp = "^\\d+$",
-            message = "Document number must contain only digits"
+            regexp = ValidationConstants.DOCUMENT_NUMBER_PATTERN,
+            message = ApplicationErrorMessages.DOCUMENT_NUMBER_DIGITS_ONLY
     )
     private String documentNumber;
 
-    @NotBlank(message = "Phone number is required")
-    @Size(max = 13, message = "Phone number must not exceed 13 characters")
+    @NotBlank(message = ApplicationErrorMessages.PHONE_NUMBER_REQUIRED)
+    @Size(max = ValidationConstants.MAX_PHONE_NUMBER_LENGTH, message = ApplicationErrorMessages.PHONE_NUMBER_TOO_LONG)
     @Pattern(
-            regexp = "^\\+?\\d+$",
-            message = "Invalid phone number format"
+            regexp = ValidationConstants.PHONE_NUMBER_PATTERN,
+            message = ApplicationErrorMessages.INVALID_PHONE_NUMBER_FORMAT
     )
     private String phoneNumber;
 
-    @NotNull(message = "Birth date is required")
+    @NotNull(message = ApplicationErrorMessages.BIRTH_DATE_REQUIRED)
     private LocalDate birthDate;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email format")
+    @NotBlank(message = ApplicationErrorMessages.EMAIL_REQUIRED)
+    @Email(message = ApplicationErrorMessages.INVALID_EMAIL_FORMAT)
     private String email;
 
-    @NotBlank(message = "Password is required")
+    @NotBlank(message = ApplicationErrorMessages.PASSWORD_REQUIRED)
     @BcryptPasswordLength
     private String password;
 }
