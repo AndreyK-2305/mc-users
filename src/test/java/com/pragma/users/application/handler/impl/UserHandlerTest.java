@@ -55,16 +55,15 @@ class UserHandlerTest {
                 "1234"
         );
 
-        user = new User(
-                ownerRequestDto.getName(),
-                ownerRequestDto.getLastName(),
-                ownerRequestDto.getDocumentNumber(),
-                ownerRequestDto.getPhoneNumber(),
-                ownerRequestDto.getBirthDate(),
-                ownerRequestDto.getEmail(),
-                ownerRequestDto.getPassword(),
-                null
-        );
+        user = User.builder()
+                .name(ownerRequestDto.getName())
+                .lastName(ownerRequestDto.getLastName())
+                .documentNumber(ownerRequestDto.getDocumentNumber())
+                .phoneNumber(ownerRequestDto.getPhoneNumber())
+                .birthDate(ownerRequestDto.getBirthDate())
+                .email(ownerRequestDto.getEmail())
+                .password(ownerRequestDto.getPassword())
+                .build();
     }
 
     @Test

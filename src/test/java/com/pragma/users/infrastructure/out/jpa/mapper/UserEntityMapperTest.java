@@ -26,8 +26,11 @@ class UserEntityMapperTest {
     @BeforeEach
     void setUp() {
 
-        Role role = new Role("OWNER", "Restaurant owner");
-        role.setId(1L);
+        Role role = Role.builder()
+                .id(1L)
+                .name("OWNER")
+                .description("Restaurant owner")
+                .build();
 
         RoleEntity roleEntity = new RoleEntity(
                 1L,
@@ -35,18 +38,17 @@ class UserEntityMapperTest {
                 "Restaurant owner"
         );
 
-        user = new User(
-                "Carlos",
-                "Perez",
-                "1092000000",
-                "+573000000000",
-                LocalDate.of(2000, 1, 10),
-                "test@gmail.com",
-                "encodedPassword",
-                role
-        );
-
-        user.setId(10L);
+        user = User.builder()
+                .id(10L)
+                .name("Carlos")
+                .lastName("Perez")
+                .documentNumber("1092000000")
+                .phoneNumber("+573000000000")
+                .birthDate(LocalDate.of(2000, 1, 10))
+                .email("test@gmail.com")
+                .password("encodedPassword")
+                .role(role)
+                .build();
 
         userEntity = new UserEntity(
                 10L,

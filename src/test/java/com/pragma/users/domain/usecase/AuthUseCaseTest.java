@@ -71,9 +71,20 @@ class AuthUseCaseTest {
         String email = "employee@example.test";
         String password = UUID.randomUUID().toString();
         String encodedPassword = UUID.randomUUID().toString();
-        User employee = new User("Carlos", "Perez", "1234", "+571234", null,
-                email, encodedPassword, new Role("EMPLOYEE", "Restaurant employee"));
-        employee.setEnabled(false);
+        Role role = Role.builder()
+                .name("EMPLOYEE")
+                .description("Restaurant employee")
+                .build();
+        User employee = User.builder()
+                .name("Carlos")
+                .lastName("Perez")
+                .documentNumber("1234")
+                .phoneNumber("+571234")
+                .email(email)
+                .password(encodedPassword)
+                .role(role)
+                .enabled(false)
+                .build();
         when(userPersistencePort.findByEmail(email)).thenReturn(Optional.of(employee));
         when(passwordEncodePort.matches(password, encodedPassword)).thenReturn(true);
 

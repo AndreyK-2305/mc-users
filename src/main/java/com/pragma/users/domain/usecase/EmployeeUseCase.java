@@ -50,10 +50,16 @@ public class EmployeeUseCase implements IEmployeeServicePort {
             return recoverAfterCollision(request, roleId);
         }
 
-        User employee = new User(candidate.getName(), candidate.getLastName(), candidate.getDocumentNumber(),
-                candidate.getPhoneNumber(), null, candidate.getEmail(),
-                passwordEncodePort.encode(candidate.getPassword()), role);
-        employee.setEnabled(false);
+        User employee = User.builder()
+                .name(candidate.getName())
+                .lastName(candidate.getLastName())
+                .documentNumber(candidate.getDocumentNumber())
+                .phoneNumber(candidate.getPhoneNumber())
+                .email(candidate.getEmail())
+                .password(passwordEncodePort.encode(candidate.getPassword()))
+                .role(role)
+                .enabled(false)
+                .build();
 
         OptionalLong saved = employeePersistencePort.saveEmployeeAndOperation(
                 new EmployeeOperation(request.id(), request.ownerId(), request.restaurantId(), employee));

@@ -35,8 +35,11 @@ class RoleJpaAdapterTest {
     @BeforeEach
     void setUp() {
 
-        role = new Role("OWNER", "Restaurant owner");
-        role.setId(1L);
+        role = Role.builder()
+                .id(1L)
+                .name("OWNER")
+                .description("Restaurant owner")
+                .build();
 
         roleEntity = new RoleEntity(
                 1L,

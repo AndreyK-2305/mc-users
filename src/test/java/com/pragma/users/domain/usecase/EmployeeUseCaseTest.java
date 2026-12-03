@@ -40,12 +40,21 @@ class EmployeeUseCaseTest {
     @Test
     void shouldResolveEmployeeByRequestedRoleIdAndPersistDisabledAccount() {
         long roleId = 9127L;
-        Role role = new Role("EMPLOYEE", "Restaurant employee");
-        role.setId(roleId);
+        Role role = Role.builder()
+                .id(roleId)
+                .name("EMPLOYEE")
+                .description("Restaurant employee")
+                .build();
         String password = UUID.randomUUID().toString();
         String encodedPassword = UUID.randomUUID().toString();
-        User request = new User("Carlos", "Perez", "1234", "+571234", null,
-                "employee@example.test", password, null);
+        User request = User.builder()
+                .name("Carlos")
+                .lastName("Perez")
+                .documentNumber("1234")
+                .phoneNumber("+571234")
+                .email("employee@example.test")
+                .password(password)
+                .build();
         EmployeeOperation operation = new EmployeeOperation(UUID.randomUUID(), 2L, 3L, request);
         when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(role));
         when(passwordEncodePort.encode(password)).thenReturn(encodedPassword);

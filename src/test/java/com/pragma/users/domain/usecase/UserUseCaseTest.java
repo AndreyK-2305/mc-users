@@ -41,22 +41,24 @@ public class UserUseCaseTest {
     private User user;
     @BeforeEach
     void setup(){
-        this.user = new User(
-                "Kevin",
-                "James",
-                "1092000000",
-                "+573000000000",
-                LocalDate.of(2000,1,10),
-                "test@gmail.com",
-                "1234",
-                null
-        );
+        this.user = User.builder()
+                .name("Kevin")
+                .lastName("James")
+                .documentNumber("1092000000")
+                .phoneNumber("+573000000000")
+                .birthDate(LocalDate.of(2000, 1, 10))
+                .email("test@gmail.com")
+                .password("1234")
+                .build();
     }
 
     @Test
     void shouldCreateOwnerWhenEmailDoesNotExist(){
         //Arrange
-        Role role = new Role("OWNER", "Restaurant owner");
+        Role role = Role.builder()
+                .name("OWNER")
+                .description("Restaurant owner")
+                .build();
         when(userPersistencePort.verifyUserByEmail(user.getEmail())).thenReturn(false);
         when(rolePersistencePort.findRoleByName(role.getName())).thenReturn(Optional.of(role));
         when(passwordEncodePort.encode("1234")).thenReturn("anotherPassword");
@@ -154,8 +156,11 @@ public class UserUseCaseTest {
     @Test
     void shouldCreateEnabledCustomerWithResolvedRoleWithoutBirthDate() {
         long roleId = 9827L;
-        Role role = new Role("CUSTOMER", "Restaurant customer");
-        role.setId(roleId);
+        Role role = Role.builder()
+                .id(roleId)
+                .name("CUSTOMER")
+                .description("Restaurant customer")
+                .build();
         user.setBirthDate(null);
         user.setEnabled(false);
         String rawPassword = user.getPassword();
@@ -178,7 +183,11 @@ public class UserUseCaseTest {
     @ValueSource(strings = {"ADMIN", "OWNER", "EMPLOYEE"})
     void shouldRejectRoleOtherThanCustomer(String name) {
         long roleId = 42L;
-        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(new Role(name, name)));
+        Role role = Role.builder()
+                .name(name)
+                .description(name)
+                .build();
+        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(role));
 
         assertThrows(InvalidCustomerRoleException.class, () -> userUseCase.createCustomer(user, roleId));
 
@@ -198,8 +207,11 @@ public class UserUseCaseTest {
     @Test
     void shouldRejectExistingEmailForCustomer() {
         long roleId = 42L;
-        when(rolePersistencePort.findRoleById(roleId))
-                .thenReturn(Optional.of(new Role("CUSTOMER", "Restaurant customer")));
+        Role role = Role.builder()
+                .name("CUSTOMER")
+                .description("Restaurant customer")
+                .build();
+        when(rolePersistencePort.findRoleById(roleId)).thenReturn(Optional.of(role));
         when(userPersistencePort.verifyUserByEmail(user.getEmail())).thenReturn(true);
 
         assertThrows(EmailAlreadyExistsException.class, () -> userUseCase.createCustomer(user, roleId));

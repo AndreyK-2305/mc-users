@@ -11,17 +11,20 @@ class UserTest {
     private User user;
     @BeforeEach
     void setUp() {
-        Role role = new Role("Owner", "Restaurant owner");
-        this.user = new User(
-                "Kevin",
-                "Jaimes",
-                "1092000000",
-                "+573000000000",
-                LocalDate.of(2000,1,10),
-                "test@gmail.com",
-                "1234",
-                role
-        );
+        Role role = Role.builder()
+                .name("Owner")
+                .description("Restaurant owner")
+                .build();
+        this.user = User.builder()
+                .name("Kevin")
+                .lastName("Jaimes")
+                .documentNumber("1092000000")
+                .phoneNumber("+573000000000")
+                .birthDate(LocalDate.of(2000, 1, 10))
+                .email("test@gmail.com")
+                .password("1234")
+                .role(role)
+                .build();
     }
     @ParameterizedTest
     @CsvSource({
