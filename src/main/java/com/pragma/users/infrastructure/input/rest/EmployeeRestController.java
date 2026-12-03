@@ -4,7 +4,12 @@ import com.pragma.users.application.dto.request.EmployeeActivationRequestDto;
 import com.pragma.users.application.dto.request.EmployeeRequestDto;
 import com.pragma.users.application.dto.response.EmployeeResponseDto;
 import com.pragma.users.application.handler.impl.EmployeeHandler;
+import com.pragma.users.domain.constants.DomainErrorMessages;
 import com.pragma.users.domain.model.EmployeeCreationResult;
+import com.pragma.users.infrastructure.constants.EndpointPaths;
+import com.pragma.users.infrastructure.constants.HttpConstants;
+import com.pragma.users.infrastructure.constants.OpenApiConstants;
+import com.pragma.users.infrastructure.constants.OpenApiDescriptions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,28 +34,43 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/internal/employees")
+@RequestMapping(EndpointPaths.INTERNAL_EMPLOYEES)
 @RequiredArgsConstructor
-@Tag(name = "Internal employee operations")
+@Tag(name = OpenApiDescriptions.EMPLOYEE_OPERATIONS_TAG)
 public class EmployeeRestController {
-
-    private static final String UUID_PATTERN = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 
     private final EmployeeHandler employeeHandler;
 
     @PostMapping
-    @Operation(summary = "Create a disabled employee or recover an existing operation", responses = {
-            @ApiResponse(responseCode = "201", description = "Employee created and disabled"),
-            @ApiResponse(responseCode = "200", description = "Matching operation already created the employee"),
-            @ApiResponse(responseCode = "400", description = "Invalid header, body, or EMPLOYEE role ID", content = @Content),
-            @ApiResponse(responseCode = "401", description = "Bearer token is missing or invalid", content = @Content),
-            @ApiResponse(responseCode = "403", description = "OWNER role and service credential are required", content = @Content),
-            @ApiResponse(responseCode = "409", description = "The email or operation key conflicts with an existing request", content = @Content)
+    @Operation(summary = OpenApiDescriptions.CREATE_EMPLOYEE_SUMMARY, responses = {
+            @ApiResponse(responseCode = OpenApiConstants.CREATED, description = OpenApiDescriptions.EMPLOYEE_CREATED),
+            @ApiResponse(responseCode = OpenApiConstants.OK, description = OpenApiDescriptions.EMPLOYEE_ALREADY_CREATED),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.BAD_REQUEST,
+                    description = OpenApiDescriptions.INVALID_EMPLOYEE_REQUEST,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.UNAUTHORIZED,
+                    description = OpenApiDescriptions.INVALID_BEARER_TOKEN,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.FORBIDDEN,
+                    description = OpenApiDescriptions.EMPLOYEE_AUTHORIZATION_REQUIRED,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.CONFLICT,
+                    description = OpenApiDescriptions.EMPLOYEE_CREATION_CONFLICT,
+                    content = @Content
+            )
     })
     public ResponseEntity<EmployeeResponseDto> createEmployee(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-            @Parameter(schema = @Schema(type = "string", format = "uuid"))
-            @RequestHeader("Idempotency-Key") @Pattern(regexp = UUID_PATTERN) String operationId,
+            @Parameter(schema = @Schema(type = OpenApiConstants.STRING_TYPE, format = OpenApiConstants.UUID_FORMAT))
+            @RequestHeader(HttpConstants.IDEMPOTENCY_KEY_HEADER)
+            @Pattern(regexp = HttpConstants.UUID_PATTERN) String operationId,
             @Valid @RequestBody EmployeeRequestDto request
     ) {
         EmployeeCreationResult result = employeeHandler.createEmployee(
@@ -59,20 +79,41 @@ public class EmployeeRestController {
                 .body(new EmployeeResponseDto(result.employeeId()));
     }
 
-    @PostMapping("/{employeeId}/activate")
-    @Operation(summary = "Enable the employee after restaurant association", responses = {
-            @ApiResponse(responseCode = "204", description = "Employee enabled or already enabled by this operation"),
-            @ApiResponse(responseCode = "400", description = "Invalid header, employee ID, or restaurant ID", content = @Content),
-            @ApiResponse(responseCode = "401", description = "Bearer token is missing or invalid", content = @Content),
-            @ApiResponse(responseCode = "403", description = "OWNER role and service credential are required", content = @Content),
-            @ApiResponse(responseCode = "404", description = "Employee operation not found", content = @Content),
-            @ApiResponse(responseCode = "409", description = "Employee, owner, or restaurant does not match the operation", content = @Content)
+    @PostMapping(EndpointPaths.ACTIVATE_EMPLOYEE)
+    @Operation(summary = OpenApiDescriptions.ACTIVATE_EMPLOYEE_SUMMARY, responses = {
+            @ApiResponse(responseCode = OpenApiConstants.NO_CONTENT, description = OpenApiDescriptions.EMPLOYEE_ENABLED),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.BAD_REQUEST,
+                    description = OpenApiDescriptions.INVALID_ACTIVATION_REQUEST,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.UNAUTHORIZED,
+                    description = OpenApiDescriptions.INVALID_BEARER_TOKEN,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.FORBIDDEN,
+                    description = OpenApiDescriptions.EMPLOYEE_AUTHORIZATION_REQUIRED,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.NOT_FOUND,
+                    description = DomainErrorMessages.EMPLOYEE_OPERATION_NOT_FOUND,
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = OpenApiConstants.CONFLICT,
+                    description = OpenApiDescriptions.EMPLOYEE_ACTIVATION_CONFLICT,
+                    content = @Content
+            )
     })
     public ResponseEntity<Void> activateEmployee(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-            @Parameter(schema = @Schema(type = "string", format = "uuid"))
-            @RequestHeader("Idempotency-Key") @Pattern(regexp = UUID_PATTERN) String operationId,
-            @PathVariable("employeeId") @Positive long employeeId,
+            @Parameter(schema = @Schema(type = OpenApiConstants.STRING_TYPE, format = OpenApiConstants.UUID_FORMAT))
+            @RequestHeader(HttpConstants.IDEMPOTENCY_KEY_HEADER)
+            @Pattern(regexp = HttpConstants.UUID_PATTERN) String operationId,
+            @PathVariable(HttpConstants.EMPLOYEE_ID_PATH_VARIABLE) @Positive long employeeId,
             @Valid @RequestBody EmployeeActivationRequestDto request
     ) {
         employeeHandler.activateEmployee(UUID.fromString(operationId), Long.parseLong(jwt.getSubject()),

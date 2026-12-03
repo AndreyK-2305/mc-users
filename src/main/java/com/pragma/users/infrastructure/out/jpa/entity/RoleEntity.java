@@ -1,9 +1,10 @@
 package com.pragma.users.infrastructure.out.jpa.entity;
+import com.pragma.users.infrastructure.constants.PersistenceConstants;
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "roles")
+@Table(name = PersistenceConstants.ROLES_TABLE)
 @Getter
 @Setter
 @NoArgsConstructor

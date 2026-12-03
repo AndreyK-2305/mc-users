@@ -2,6 +2,7 @@ package com.pragma.users.infrastructure.out.jpa.adapter;
 
 import com.pragma.users.domain.model.EmployeeOperation;
 import com.pragma.users.domain.spi.IEmployeePersistencePort;
+import com.pragma.users.infrastructure.constants.PersistenceConstants;
 import com.pragma.users.infrastructure.out.jpa.entity.EmployeeOperationEntity;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
@@ -76,7 +77,7 @@ public class EmployeeJpaAdapter implements IEmployeePersistencePort {
 
     private boolean isDuplicateKey(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && sql.getErrorCode() == 1062) {
+            if (cause instanceof SQLException sql && sql.getErrorCode() == PersistenceConstants.MYSQL_DUPLICATE_KEY) {
                 return true;
             }
         }

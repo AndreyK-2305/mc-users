@@ -2,6 +2,7 @@ package com.pragma.users.infrastructure.out.jpa.adapter;
 
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.infrastructure.constants.PersistenceConstants;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import com.pragma.users.infrastructure.out.jpa.mapper.IUserEntityMapper;
 import com.pragma.users.infrastructure.out.jpa.repository.IUserRepository;
@@ -30,7 +31,7 @@ public class UserJpaAdapter implements IUserPersistencePort {
         } catch (DataIntegrityViolationException exception) {
 
             if (exception.getMostSpecificCause() instanceof SQLException sqlException
-                    && sqlException.getErrorCode() == 1062
+                    && sqlException.getErrorCode() == PersistenceConstants.MYSQL_DUPLICATE_KEY
                     && userRepository.existsByEmail(user.getEmail())) {
 
                 throw new EmailAlreadyExistsException();

@@ -4,6 +4,11 @@ import com.pragma.users.application.dto.request.OwnerRequestDto;
 import com.pragma.users.application.dto.request.CustomerRequestDto;
 import com.pragma.users.application.dto.response.UserRoleResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
+import com.pragma.users.domain.constants.DomainErrorMessages;
+import com.pragma.users.infrastructure.constants.EndpointPaths;
+import com.pragma.users.infrastructure.constants.HttpConstants;
+import com.pragma.users.infrastructure.constants.OpenApiConstants;
+import com.pragma.users.infrastructure.constants.OpenApiDescriptions;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,51 +29,51 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping(EndpointPaths.USERS)
 @RequiredArgsConstructor
 @Tag(
-        name = "Users",
-        description = "User management operations"
+        name = OpenApiDescriptions.USERS_TAG,
+        description = OpenApiDescriptions.USERS_TAG_DESCRIPTION
 )
 public class UserRestController {
 
     private final IUserHandler userHandler;
 
-    @SecurityRequirement(name = "bearerAuth")
+    @SecurityRequirement(name = OpenApiConstants.BEARER_AUTH_SCHEME)
     @Operation(
-            summary = "Create a restaurant owner",
-            description = "Registers an adult user with the OWNER role"
+            summary = OpenApiDescriptions.CREATE_OWNER_SUMMARY,
+            description = OpenApiDescriptions.CREATE_OWNER_DESCRIPTION
     )
     @ApiResponses(value = {
             @ApiResponse(
-                    responseCode = "201",
-                    description = "Owner created successfully",
+                    responseCode = OpenApiConstants.CREATED,
+                    description = OpenApiDescriptions.OWNER_CREATED,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "400",
-                    description = "Invalid request or underage user"
+                    responseCode = OpenApiConstants.BAD_REQUEST,
+                    description = OpenApiDescriptions.INVALID_OWNER_REQUEST
             ),
             @ApiResponse(
-                    responseCode = "401",
-                    description = "Bearer token is missing or invalid",
+                    responseCode = OpenApiConstants.UNAUTHORIZED,
+                    description = OpenApiDescriptions.INVALID_BEARER_TOKEN,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "403",
-                    description = "The authenticated user does not have the ADMIN role",
+                    responseCode = OpenApiConstants.FORBIDDEN,
+                    description = OpenApiDescriptions.ADMIN_ROLE_REQUIRED,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "409",
-                    description = "Email already exists"
+                    responseCode = OpenApiConstants.CONFLICT,
+                    description = OpenApiDescriptions.EMAIL_ALREADY_EXISTS
             ),
             @ApiResponse(
-                    responseCode = "500",
-                    description = "Internal server error"
+                    responseCode = OpenApiConstants.INTERNAL_SERVER_ERROR,
+                    description = OpenApiDescriptions.INTERNAL_SERVER_ERROR
             )
     })
-    @PostMapping("/owners")
+    @PostMapping(EndpointPaths.OWNERS)
     public ResponseEntity<Void> createOwner(
             @Valid @RequestBody OwnerRequestDto ownerRequestDto
     ) {
@@ -77,13 +82,13 @@ public class UserRestController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @PostMapping("/customers")
+    @PostMapping(EndpointPaths.CUSTOMERS)
     @SecurityRequirements
-    @Operation(summary = "Register a customer", description = "Public registration for the CUSTOMER role")
+    @Operation(summary = OpenApiDescriptions.CREATE_CUSTOMER_SUMMARY, description = OpenApiDescriptions.CREATE_CUSTOMER_DESCRIPTION)
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Customer created successfully", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Invalid request or roleId does not identify CUSTOMER"),
-            @ApiResponse(responseCode = "409", description = "Email already exists")
+            @ApiResponse(responseCode = OpenApiConstants.CREATED, description = OpenApiDescriptions.CUSTOMER_CREATED, content = @Content),
+            @ApiResponse(responseCode = OpenApiConstants.BAD_REQUEST, description = OpenApiDescriptions.INVALID_CUSTOMER_REQUEST),
+            @ApiResponse(responseCode = OpenApiConstants.CONFLICT, description = OpenApiDescriptions.EMAIL_ALREADY_EXISTS)
     })
     public ResponseEntity<Void> createCustomer(
             @Valid @RequestBody CustomerRequestDto customerRequestDto
@@ -92,48 +97,48 @@ public class UserRestController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Retrieve a user's role")
+    @SecurityRequirement(name = OpenApiConstants.BEARER_AUTH_SCHEME)
+    @Operation(summary = OpenApiDescriptions.USER_ROLE_SUMMARY)
     @ApiResponses(value = {
             @ApiResponse(
-                    responseCode = "200",
-                    description = "User role retrieved successfully",
+                    responseCode = OpenApiConstants.OK,
+                    description = OpenApiDescriptions.USER_ROLE_RETRIEVED,
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = UserRoleResponseDto.class)
                     )
             ),
             @ApiResponse(
-                    responseCode = "400",
-                    description = "Invalid user identifier format",
+                    responseCode = OpenApiConstants.BAD_REQUEST,
+                    description = OpenApiDescriptions.INVALID_USER_IDENTIFIER_FORMAT,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "401",
-                    description = "Bearer token is missing or invalid",
+                    responseCode = OpenApiConstants.UNAUTHORIZED,
+                    description = OpenApiDescriptions.INVALID_BEARER_TOKEN,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "403",
-                    description = "The authenticated user does not have the ADMIN role",
+                    responseCode = OpenApiConstants.FORBIDDEN,
+                    description = OpenApiDescriptions.ADMIN_ROLE_REQUIRED,
                     content = @Content
             ),
             @ApiResponse(
-                    responseCode = "404",
-                    description = "User not found",
+                    responseCode = OpenApiConstants.NOT_FOUND,
+                    description = DomainErrorMessages.USER_NOT_FOUND,
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(type = "object", requiredProperties = "message"),
+                            schema = @Schema(type = OpenApiConstants.OBJECT_TYPE, requiredProperties = HttpConstants.MESSAGE_FIELD),
                             schemaProperties = @SchemaProperty(
-                                    name = "message",
-                                    schema = @Schema(type = "string", example = "User not found")
+                                    name = HttpConstants.MESSAGE_FIELD,
+                                    schema = @Schema(type = OpenApiConstants.STRING_TYPE, example = DomainErrorMessages.USER_NOT_FOUND)
                             )
                     )
             )
     })
-    @GetMapping("/{id}/role")
+    @GetMapping(EndpointPaths.USER_ROLE)
     public ResponseEntity<UserRoleResponseDto> getUserRole(
-            @PathVariable("id") Long userId
+            @PathVariable(HttpConstants.USER_ID_PATH_VARIABLE) Long userId
     ) {
         return ResponseEntity.ok(userHandler.getUserRole(userId));
     }

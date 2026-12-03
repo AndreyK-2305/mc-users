@@ -1,5 +1,10 @@
 package com.pragma.users.infrastructure.configuration;
 
+import com.pragma.users.infrastructure.constants.EndpointPaths;
+import com.pragma.users.infrastructure.constants.InfrastructureProperties;
+import com.pragma.users.infrastructure.constants.JwtConstants;
+import com.pragma.users.infrastructure.constants.OpenApiConstants;
+import com.pragma.users.infrastructure.constants.SecurityConstants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,19 +26,19 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @Configuration
 @EnableWebSecurity
 @SecurityScheme(
-        name = "bearerAuth",
+        name = OpenApiConstants.BEARER_AUTH_SCHEME,
         type = SecuritySchemeType.HTTP,
-        scheme = "bearer",
-        bearerFormat = "JWT"
+        scheme = OpenApiConstants.BEARER_SCHEME,
+        bearerFormat = JwtConstants.TYPE
 )
 public class SecurityConfiguration {
 
     @Bean
-    @Order(3)
+    @Order(SecurityConstants.DEFAULT_FILTER_ORDER)
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
-            @Value("${internal.service-token:}") String serviceToken
+            @Value(InfrastructureProperties.EMPLOYEE_SERVICE_TOKEN) String serviceToken
     ) throws Exception {
 
         http
@@ -48,28 +53,32 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
-                                HttpMethod.POST, "/auth/login"
+                                HttpMethod.POST, EndpointPaths.AUTH_LOGIN
                         ).permitAll()
 
                         .requestMatchers(
-                                HttpMethod.POST, "/users/customers"
+                                HttpMethod.POST, EndpointPaths.CREATE_CUSTOMER
                         ).permitAll()
 
                         .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**"
+                                EndpointPaths.SWAGGER_UI_ASSETS,
+                                EndpointPaths.SWAGGER_UI_PAGE,
+                                EndpointPaths.API_DOCS
                         ).permitAll()
 
                         .requestMatchers(
-                                HttpMethod.POST, "/users/owners"
-                        ).hasRole("ADMIN")
+                                HttpMethod.POST, EndpointPaths.CREATE_OWNER
+                        ).hasRole(SecurityConstants.ADMIN_ROLE)
 
                         .requestMatchers(
-                                HttpMethod.GET, "/users/*/role"
-                        ).hasRole("ADMIN")
+                                HttpMethod.GET, EndpointPaths.USER_ROLE_MATCHER
+                        ).hasRole(SecurityConstants.ADMIN_ROLE)
 
-                        .requestMatchers(HttpMethod.POST, "/internal/employees", "/internal/employees/*/activate")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                EndpointPaths.INTERNAL_EMPLOYEES,
+                                EndpointPaths.ACTIVATE_EMPLOYEE_MATCHER
+                        )
                         .access(new InternalEmployeeAuthorization(serviceToken)::authorize)
 
                         .anyRequest().denyAll()
@@ -92,8 +101,8 @@ public class SecurityConfiguration {
         JwtGrantedAuthoritiesConverter authoritiesConverter =
                 new JwtGrantedAuthoritiesConverter();
 
-        authoritiesConverter.setAuthoritiesClaimName("role");
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
+        authoritiesConverter.setAuthoritiesClaimName(JwtConstants.ROLE_CLAIM);
+        authoritiesConverter.setAuthorityPrefix(SecurityConstants.ROLE_AUTHORITY_PREFIX);
 
         JwtAuthenticationConverter converter =
                 new JwtAuthenticationConverter();
@@ -106,10 +115,10 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    @Order(1)
+    @Order(SecurityConstants.CUSTOMER_CONTACT_FILTER_ORDER)
     public SecurityFilterChain customerContactSecurityFilterChain(
             HttpSecurity http,
-            @Value("${internal.customer-contact-token:}")
+            @Value(InfrastructureProperties.CUSTOMER_CONTACT_TOKEN)
             String customerContactToken
     ) throws Exception {
 
@@ -119,7 +128,7 @@ public class SecurityConfiguration {
                 );
 
         http
-                .securityMatcher("/internal/customers/*/contact")
+                .securityMatcher(EndpointPaths.CUSTOMER_CONTACT_MATCHER)
 
                 .csrf(AbstractHttpConfigurer::disable)
 
@@ -142,7 +151,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/internal/customers/*/contact"
+                                EndpointPaths.CUSTOMER_CONTACT_MATCHER
                         )
                         .access(authorization::authorize)
 
@@ -153,10 +162,10 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    @Order(2)
+    @Order(SecurityConstants.USER_EMAIL_FILTER_ORDER)
     public SecurityFilterChain userEmailSecurityFilterChain(
             HttpSecurity http,
-            @Value("${internal.user-email-token:}")
+            @Value(InfrastructureProperties.USER_EMAIL_TOKEN)
             String userEmailToken
     ) throws Exception {
 
@@ -166,8 +175,8 @@ public class SecurityConfiguration {
                 );
 
         String[] emailPaths = {
-                "/internal/customers/*/email",
-                "/internal/employees/*/email"
+                EndpointPaths.CUSTOMER_EMAIL_MATCHER,
+                EndpointPaths.EMPLOYEE_EMAIL_MATCHER
         };
 
         http

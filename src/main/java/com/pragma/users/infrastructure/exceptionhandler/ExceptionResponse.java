@@ -1,7 +1,9 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
+import com.pragma.users.infrastructure.constants.InfrastructureErrorMessages;
+
 public enum ExceptionResponse {
-    NO_DATA_FOUND("No data found for the requested petition");
+    NO_DATA_FOUND(InfrastructureErrorMessages.NO_DATA_FOUND);
 
     private final String message;
 

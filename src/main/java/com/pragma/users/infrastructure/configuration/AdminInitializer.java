@@ -1,5 +1,10 @@
 package com.pragma.users.infrastructure.configuration;
 
+import com.pragma.users.application.constants.ValidationConstants;
+import com.pragma.users.infrastructure.constants.BootstrapConstants;
+import com.pragma.users.infrastructure.constants.InfrastructureErrorMessages;
+import com.pragma.users.infrastructure.constants.InfrastructureProperties;
+import com.pragma.users.infrastructure.constants.SecurityConstants;
 import com.pragma.users.infrastructure.out.jpa.entity.RoleEntity;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import com.pragma.users.infrastructure.out.jpa.repository.IRoleRepository;
@@ -15,15 +20,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.nio.charset.StandardCharsets;
 
 @Component
-@Order(2)
+@Order(BootstrapConstants.ADMIN_INITIALIZER_ORDER)
 @RequiredArgsConstructor
 @ConditionalOnProperty(
-        name = "bootstrap.admin.enabled",
-        havingValue = "true"
+        name = InfrastructureProperties.ADMIN_ENABLED_KEY,
+        havingValue = InfrastructureProperties.ENABLED_VALUE
 )
 public class AdminInitializer implements CommandLineRunner {
 
@@ -31,10 +35,10 @@ public class AdminInitializer implements CommandLineRunner {
     private final IRoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${bootstrap.admin.email}")
+    @Value(InfrastructureProperties.ADMIN_EMAIL)
     private String email;
 
-    @Value("${bootstrap.admin.password}")
+    @Value(InfrastructureProperties.ADMIN_PASSWORD)
     private String password;
 
     @Override
@@ -43,7 +47,7 @@ public class AdminInitializer implements CommandLineRunner {
 
         if (email.isBlank()) {
             throw new IllegalStateException(
-                    "Administrator email is required"
+                    InfrastructureErrorMessages.ADMIN_EMAIL_REQUIRED
             );
         }
 
@@ -51,11 +55,11 @@ public class AdminInitializer implements CommandLineRunner {
 
         if (existingUser.isPresent()) {
 
-            if (!"ADMIN".equals(
+            if (!SecurityConstants.ADMIN_ROLE.equals(
                     existingUser.get().getRole().getName()
             )) {
                 throw new IllegalStateException(
-                        "Administrator email belongs to another role"
+                        InfrastructureErrorMessages.ADMIN_EMAIL_BELONGS_TO_ANOTHER_ROLE
                 );
             }
 
@@ -63,26 +67,26 @@ public class AdminInitializer implements CommandLineRunner {
         }
 
         if (password.isBlank()
-                || password.length() < 12
-                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+                || password.length() < BootstrapConstants.MIN_ADMIN_PASSWORD_LENGTH
+                || password.getBytes(StandardCharsets.UTF_8).length > ValidationConstants.BCRYPT_MAX_PASSWORD_BYTES) {
 
             throw new IllegalStateException(
-                    "Invalid administrator password length"
+                    InfrastructureErrorMessages.INVALID_ADMIN_PASSWORD_LENGTH
             );
         }
 
-        RoleEntity role = roleRepository.findByName("ADMIN")
+        RoleEntity role = roleRepository.findByName(SecurityConstants.ADMIN_ROLE)
                 .orElseThrow(() ->
-                        new IllegalStateException("ADMIN role not found")
+                        new IllegalStateException(InfrastructureErrorMessages.ADMIN_ROLE_NOT_FOUND)
                 );
 
         UserEntity admin = new UserEntity();
 
-        admin.setName("System");
-        admin.setLastName("Administrator");
-        admin.setDocumentNumber("0");
-        admin.setPhoneNumber("0");
-        admin.setBirthDate(LocalDate.of(2000, 1, 1));
+        admin.setName(BootstrapConstants.ADMIN_NAME);
+        admin.setLastName(BootstrapConstants.ADMIN_LAST_NAME);
+        admin.setDocumentNumber(BootstrapConstants.ADMIN_DOCUMENT_NUMBER);
+        admin.setPhoneNumber(BootstrapConstants.ADMIN_PHONE_NUMBER);
+        admin.setBirthDate(BootstrapConstants.ADMIN_BIRTH_DATE);
         admin.setEmail(email);
         admin.setPassword(passwordEncoder.encode(password));
         admin.setRole(role);

@@ -3,6 +3,9 @@ package com.pragma.users.infrastructure.configuration;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.pragma.users.domain.constants.UserConstants;
+import com.pragma.users.infrastructure.constants.InfrastructureProperties;
+import com.pragma.users.infrastructure.constants.JwtConstants;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -24,8 +27,8 @@ public class JwtConfiguration {
 
     @Bean
     public JwtEncoder jwtEncoder(
-            @Value("${security.jwt.private-key}") Resource privateKey,
-            @Value("${security.jwt.public-key}") Resource publicKey
+            @Value(InfrastructureProperties.JWT_PRIVATE_KEY) Resource privateKey,
+            @Value(InfrastructureProperties.JWT_PUBLIC_KEY) Resource publicKey
     ) throws IOException {
 
         try (var privateStream = privateKey.getInputStream();
@@ -49,7 +52,7 @@ public class JwtConfiguration {
 
     @Bean
     public JwtDecoder jwtDecoder(
-            @Value("${security.jwt.public-key}") Resource publicKey
+            @Value(InfrastructureProperties.JWT_PUBLIC_KEY) Resource publicKey
     ) throws IOException {
 
         try (var publicStream = publicKey.getInputStream()) {
@@ -62,34 +65,29 @@ public class JwtConfiguration {
                     .build();
 
             OAuth2TokenValidator<Jwt> issuerValidator =
-                    JwtValidators.createDefaultWithIssuer("mc-users");
+                    JwtValidators.createDefaultWithIssuer(JwtConstants.ISSUER);
 
             OAuth2TokenValidator<Jwt> audienceValidator =
                     new JwtClaimValidator<List<String>>(
-                            "aud",
+                            JwtClaimNames.AUD,
                             audience -> audience != null
-                                    && audience.contains("food-court")
+                                    && audience.contains(JwtConstants.AUDIENCE)
                     );
 
             OAuth2TokenValidator<Jwt> expirationValidator =
                     new JwtClaimValidator<Instant>(
-                            "exp", Objects::nonNull
+                            JwtClaimNames.EXP, Objects::nonNull
                     );
 
             OAuth2TokenValidator<Jwt> roleValidator =
                     new JwtClaimValidator<String>(
-                            "role",
-                            role -> role != null && List.of(
-                                    "ADMIN",
-                                    "OWNER",
-                                    "EMPLOYEE",
-                                    "CUSTOMER"
-                            ).contains(role)
+                            JwtConstants.ROLE_CLAIM,
+                            role -> role != null && JwtConstants.ALLOWED_ROLES.contains(role)
                     );
 
             OAuth2TokenValidator<Jwt> subjectValidator =
                     new JwtClaimValidator<String>(
-                            "sub",
+                            JwtClaimNames.SUB,
                             JwtConfiguration::isValidSubject
                     );
 
@@ -114,7 +112,7 @@ public class JwtConfiguration {
         }
 
         try {
-            return Long.parseLong(subject) > 0;
+            return Long.parseLong(subject) >= UserConstants.MINIMUM_USER_ID;
         } catch (NumberFormatException exception) {
             return false;
         }

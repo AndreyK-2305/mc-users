@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.out.jpa.entity;
 
+import com.pragma.users.infrastructure.constants.PersistenceConstants;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -8,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "users")
+@Table(name = PersistenceConstants.USERS_TABLE)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,16 +22,16 @@ public class UserEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(name = "last_name", nullable = false)
+    @Column(name = PersistenceConstants.LAST_NAME_COLUMN, nullable = false)
     private String lastName;
 
-    @Column(name = "document_number", nullable = false)
+    @Column(name = PersistenceConstants.DOCUMENT_NUMBER_COLUMN, nullable = false)
     private String documentNumber;
 
-    @Column(name = "phone_number", nullable = false, length = 13)
+    @Column(name = PersistenceConstants.PHONE_NUMBER_COLUMN, nullable = false, length = PersistenceConstants.PHONE_NUMBER_COLUMN_LENGTH)
     private String phoneNumber;
 
-    @Column(name = "birth_date")
+    @Column(name = PersistenceConstants.BIRTH_DATE_COLUMN)
     private LocalDate birthDate;
 
     @Column(nullable = false)
@@ -43,7 +44,7 @@ public class UserEntity {
     private String password;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "role_id", nullable = false)
+    @JoinColumn(name = PersistenceConstants.ROLE_ID_COLUMN, nullable = false)
     private RoleEntity role;
 
     public UserEntity(Long id, String name, String lastName, String documentNumber,

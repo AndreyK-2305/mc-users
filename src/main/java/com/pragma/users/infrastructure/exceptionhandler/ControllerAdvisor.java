@@ -1,6 +1,8 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
 import com.pragma.users.domain.exception.*;
+import com.pragma.users.infrastructure.constants.HttpConstants;
+import com.pragma.users.infrastructure.constants.InfrastructureErrorMessages;
 import com.pragma.users.infrastructure.exception.NoDataFoundException;
 
 import org.springframework.http.HttpStatus;
@@ -15,14 +17,12 @@ import java.util.Map;
 @RestControllerAdvice
 public class ControllerAdvisor {
 
-    private static final String MESSAGE = "message";
-
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleInvalidCredentialsException(
             InvalidCredentialsException exception
     ) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of(MESSAGE, exception.getMessage()));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(NoDataFoundException.class)
@@ -31,7 +31,7 @@ public class ControllerAdvisor {
     ) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of(
-                        MESSAGE,
+                        HttpConstants.MESSAGE_FIELD,
                         ExceptionResponse.NO_DATA_FOUND.getMessage()
                 ));
     }
@@ -41,7 +41,7 @@ public class ControllerAdvisor {
             UserNotFoundException exception
     ) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of(MESSAGE, exception.getMessage()));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(UnderAgeUserException.class)
@@ -49,7 +49,7 @@ public class ControllerAdvisor {
             UnderAgeUserException exception
     ) {
         return ResponseEntity.badRequest()
-                .body(Map.of(MESSAGE, exception.getMessage()));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler({EmailAlreadyExistsException.class, EmployeeOperationConflictException.class})
@@ -57,28 +57,28 @@ public class ControllerAdvisor {
             RuntimeException exception
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of(MESSAGE, exception.getMessage()));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(EmployeeOperationNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleEmployeeOperationNotFoundException(
             EmployeeOperationNotFoundException exception
     ) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(MESSAGE, exception.getMessage()));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(InvalidEmployeeRoleException.class)
     public ResponseEntity<Map<String, String>> handleInvalidEmployeeRoleException(
             InvalidEmployeeRoleException exception
     ) {
-        return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage()));
+        return ResponseEntity.badRequest().body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(InvalidCustomerRoleException.class)
     public ResponseEntity<Map<String, String>> handleInvalidCustomerRoleException(
             InvalidCustomerRoleException exception
     ) {
-        return ResponseEntity.badRequest().body(Map.of(MESSAGE, exception.getMessage()));
+        return ResponseEntity.badRequest().body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 
     @ExceptionHandler(RoleNotFoundException.class)
@@ -86,7 +86,7 @@ public class ControllerAdvisor {
             RoleNotFoundException exception
     ) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of(MESSAGE, "Internal role configuration error"));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, InfrastructureErrorMessages.INTERNAL_ROLE_CONFIGURATION_ERROR));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -103,8 +103,8 @@ public class ControllerAdvisor {
 
         return ResponseEntity.badRequest()
                 .body(Map.of(
-                        MESSAGE, "Validation failed",
-                        "errors", errors
+                        HttpConstants.MESSAGE_FIELD, InfrastructureErrorMessages.VALIDATION_FAILED,
+                        HttpConstants.ERRORS_FIELD, errors
                 ));
     }
 
@@ -116,6 +116,6 @@ public class ControllerAdvisor {
             RuntimeException exception
     ) {
         return ResponseEntity.badRequest()
-                .body(Map.of(MESSAGE, exception.getMessage()));
+                .body(Map.of(HttpConstants.MESSAGE_FIELD, exception.getMessage()));
     }
 }

@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.out.jpa.repository;
 
+import com.pragma.users.infrastructure.constants.PersistenceConstants;
 import com.pragma.users.infrastructure.out.jpa.entity.UserEntity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,14 +20,14 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
             WHERE u.id = :userId
             """)
     Optional<String> findRoleNameByUserId(
-            @Param("userId") Long userId
+            @Param(PersistenceConstants.USER_ID_PARAMETER) Long userId
     );
-    @EntityGraph(attributePaths = "role")
+    @EntityGraph(attributePaths = PersistenceConstants.ROLE_ATTRIBUTE)
     Optional<UserEntity> findByEmail(String email);
 
     @Modifying
     @Query("UPDATE UserEntity account SET account.enabled = true WHERE account.id = :id AND account.enabled = false")
-    void enableEmployee(@Param("id") long employeeId);
+    void enableEmployee(@Param(PersistenceConstants.ID_PARAMETER) long employeeId);
 
     @Query("""
         SELECT u.phoneNumber
@@ -36,8 +37,8 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
         AND u.enabled = true
         """)
     Optional<String> findEnabledPhoneNumberByUserIdAndRoleName(
-            @Param("userId") Long userId,
-            @Param("roleName") String roleName
+            @Param(PersistenceConstants.USER_ID_PARAMETER) Long userId,
+            @Param(PersistenceConstants.ROLE_NAME_PARAMETER) String roleName
     );
 
     @Query("""
@@ -47,7 +48,7 @@ public interface IUserRepository extends JpaRepository<UserEntity, Long> {
         AND u.role.name = :roleName
         """)
     Optional<String> findEmailByUserIdAndRoleName(
-            @Param("userId") Long userId,
-            @Param("roleName") String roleName
+            @Param(PersistenceConstants.USER_ID_PARAMETER) Long userId,
+            @Param(PersistenceConstants.ROLE_NAME_PARAMETER) String roleName
     );
 }

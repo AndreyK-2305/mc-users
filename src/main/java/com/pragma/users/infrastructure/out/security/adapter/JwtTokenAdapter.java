@@ -1,6 +1,7 @@
 package com.pragma.users.infrastructure.out.security.adapter;
 
 import com.pragma.users.domain.spi.ITokenProviderPort;
+import com.pragma.users.infrastructure.constants.JwtConstants;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,17 +22,17 @@ public class JwtTokenAdapter implements ITokenProviderPort {
         Instant now = Instant.now();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("mc-users")
+                .issuer(JwtConstants.ISSUER)
                 .subject(userId.toString())
-                .audience(List.of("food-court"))
+                .audience(List.of(JwtConstants.AUDIENCE))
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(1800))
-                .claim("role", role)
+                .expiresAt(now.plusSeconds(JwtConstants.LIFETIME_SECONDS))
+                .claim(JwtConstants.ROLE_CLAIM, role)
                 .build();
 
         JwsHeader header = JwsHeader
                 .with(SignatureAlgorithm.RS256)
-                .type("JWT")
+                .type(JwtConstants.TYPE)
                 .build();
 
         return jwtEncoder.encode(

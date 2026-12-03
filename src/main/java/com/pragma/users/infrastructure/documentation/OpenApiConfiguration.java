@@ -1,5 +1,9 @@
 package com.pragma.users.infrastructure.documentation;
 
+import com.pragma.users.infrastructure.constants.EndpointPaths;
+import com.pragma.users.infrastructure.constants.HttpConstants;
+import com.pragma.users.infrastructure.constants.InfrastructureProperties;
+import com.pragma.users.infrastructure.constants.OpenApiConstants;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -16,30 +20,28 @@ import java.util.List;
 @Configuration
 public class OpenApiConfiguration {
 
-    private static final String INTERNAL_TOKEN_SCHEME = "internalServiceToken";
-
     @Bean
-    public OpenAPI customOpenApi(@Value("${appdescription}") String appDescription,
-                                 @Value("${appversion}") String appVersion){
+    public OpenAPI customOpenApi(@Value(InfrastructureProperties.API_DESCRIPTION) String appDescription,
+                                 @Value(InfrastructureProperties.API_VERSION) String appVersion){
         return new OpenAPI()
-            .components(new Components().addSecuritySchemes(INTERNAL_TOKEN_SCHEME,
+            .components(new Components().addSecuritySchemes(OpenApiConstants.INTERNAL_TOKEN_SCHEME,
                     new SecurityScheme().type(SecurityScheme.Type.APIKEY)
-                            .in(SecurityScheme.In.HEADER).name("X-Service-Token")))
+                            .in(SecurityScheme.In.HEADER).name(HttpConstants.SERVICE_TOKEN_HEADER)))
             .info(new Info()
-                .title("Hexagonal Power-up API")
+                .title(OpenApiConstants.TITLE)
                 .version(appVersion)
                 .description(appDescription)
-                .termsOfService("http://swagger.io/terms/")
-                .license(new License().name("Apache 2.0").url("http://springdoc.org"))
+                .termsOfService(OpenApiConstants.TERMS_OF_SERVICE_URL)
+                .license(new License().name(OpenApiConstants.LICENSE_NAME).url(OpenApiConstants.LICENSE_URL))
             );
     }
 
     @Bean
     public OpenApiCustomizer employeeSecurityRequirements() {
         return openApi -> openApi.getPaths().forEach((path, item) -> {
-            if (path.equals("/internal/employees") || path.equals("/internal/employees/{employeeId}/activate")) {
+            if (path.equals(EndpointPaths.INTERNAL_EMPLOYEES) || path.equals(EndpointPaths.INTERNAL_ACTIVATE_EMPLOYEE)) {
                 item.getPost().setSecurity(List.of(new SecurityRequirement()
-                        .addList("bearerAuth").addList(INTERNAL_TOKEN_SCHEME)));
+                        .addList(OpenApiConstants.BEARER_AUTH_SCHEME).addList(OpenApiConstants.INTERNAL_TOKEN_SCHEME)));
             }
         });
     }

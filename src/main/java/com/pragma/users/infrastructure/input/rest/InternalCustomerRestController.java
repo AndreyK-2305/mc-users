@@ -1,7 +1,12 @@
 package com.pragma.users.infrastructure.input.rest;
 
+import com.pragma.users.application.constants.RequestSchemaConstants;
 import com.pragma.users.application.dto.response.CustomerContactResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
+import com.pragma.users.infrastructure.constants.EndpointPaths;
+import com.pragma.users.infrastructure.constants.HttpConstants;
+import com.pragma.users.infrastructure.constants.OpenApiConstants;
+import com.pragma.users.infrastructure.constants.OpenApiDescriptions;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,59 +28,55 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
-@RequestMapping("/internal/customers")
+@RequestMapping(EndpointPaths.INTERNAL_CUSTOMERS)
 @RequiredArgsConstructor
 @Tag(
-        name = "Internal Customers",
-        description = "Internal customer information operations"
+        name = OpenApiDescriptions.CUSTOMER_CONTACT_TAG,
+        description = OpenApiDescriptions.CUSTOMER_CONTACT_TAG_DESCRIPTION
 )
 @SecurityScheme(
-        name = "customerContactToken",
+        name = OpenApiConstants.CUSTOMER_CONTACT_TOKEN_SCHEME,
         type = SecuritySchemeType.APIKEY,
         in = SecuritySchemeIn.HEADER,
-        paramName = "X-Service-Token"
+        paramName = HttpConstants.SERVICE_TOKEN_HEADER
 )
-@SecurityRequirement(name = "customerContactToken")
+@SecurityRequirement(name = OpenApiConstants.CUSTOMER_CONTACT_TOKEN_SCHEME)
 public class InternalCustomerRestController {
 
     private final IUserHandler userHandler;
 
-    @GetMapping("/{customerId}/contact")
+    @GetMapping(EndpointPaths.CUSTOMER_CONTACT)
     @Operation(
-            summary = "Retrieve customer contact information",
-            description = """
-                    Internal endpoint for service-to-service
-                    communication. Returns the registered phone
-                    number of an enabled CUSTOMER account.
-                    """
+            summary = OpenApiDescriptions.CUSTOMER_CONTACT_SUMMARY,
+            description = OpenApiDescriptions.CUSTOMER_CONTACT_DESCRIPTION
     )
     @ApiResponse(
-            responseCode = "200",
-            description = "Customer contact retrieved"
+            responseCode = OpenApiConstants.OK,
+            description = OpenApiDescriptions.CUSTOMER_CONTACT_RETRIEVED
     )
     @ApiResponse(
-            responseCode = "400",
-            description = "Invalid customer ID"
+            responseCode = OpenApiConstants.BAD_REQUEST,
+            description = OpenApiDescriptions.INVALID_CUSTOMER_ID
     )
     @ApiResponse(
-            responseCode = "401",
-            description = "Missing or invalid service credential"
+            responseCode = OpenApiConstants.UNAUTHORIZED,
+            description = OpenApiDescriptions.MISSING_OR_INVALID_SERVICE_CREDENTIAL
     )
     @ApiResponse(
-            responseCode = "404",
-            description = "Enabled customer not found"
+            responseCode = OpenApiConstants.NOT_FOUND,
+            description = OpenApiDescriptions.ENABLED_CUSTOMER_NOT_FOUND
     )
     public ResponseEntity<CustomerContactResponseDto> getCustomerContact(
 
             @Parameter(
-                    description = "Customer ID",
+                    description = OpenApiDescriptions.CUSTOMER_ID,
                     schema = @Schema(
-                            type = "integer",
-                            format = "int64",
-                            minimum = "1"
+                            type = RequestSchemaConstants.INTEGER_TYPE,
+                            format = RequestSchemaConstants.INT64_FORMAT,
+                            minimum = RequestSchemaConstants.POSITIVE_ID_MINIMUM
                     )
             )
-            @PathVariable("customerId") Long customerId
+            @PathVariable(HttpConstants.CUSTOMER_ID_PATH_VARIABLE) Long customerId
     ) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
